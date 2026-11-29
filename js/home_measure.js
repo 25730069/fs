@@ -108,22 +108,20 @@ const br = t => esc(t).replace(/\n/g, '<br>');
 function bannerHTML() {
   const b = S.body, cm = collections(), cs = COLLS.filter(c => cm[c.id].length);
   if (!cs.length) return '';
-  return `<div class="hb6"><div class="hb-track" id="hb-track">${cs.map(c => `<button class="hb-s ${c.color}" data-a="openColl" data-v="${c.id}"><span class="hb-sub">${b ? `${b.h} · ${b.w} 기준 ` : ''}${cm[c.id].length}개</span><span class="hb-t">${br(c.t)}</span><span class="hb-go">모아보기 →</span></button>`).join('')}</div><span class="hb-n" id="hb-n">1 / ${cs.length}</span></div>`;
+  return `<div class="bnr6"><div class="hb-track" id="hb-track">${cs.map(c => `<button class="hb-s ${c.color}" data-a="openColl" data-v="${c.id}"><span class="hb-sub">${b ? `${b.h} · ${b.w} 기준 ` : ''}${cm[c.id].length}개</span><span class="hb-t">${br(c.t)}</span><span class="hb-go">모아보기 →</span></button>`).join('')}</div><div class="hb-ctl"><button class="hb-ar" id="hb-prev" aria-label="이전 배너">${ico('back', 'ico')}</button><span class="hb-n" id="hb-n">1 / ${cs.length}</span><button class="hb-ar" id="hb-next" aria-label="다음 배너">${ico('chev', 'ico')}</button></div></div>`;
 }
 let hbTimer = null;
 V['home$after'] = () => {
   const t = $('#hb-track'), n = $('#hb-n'); clearInterval(hbTimer); if (!t || !n) return;
   const total = t.children.length, idx = () => Math.round(t.scrollLeft / t.clientWidth), go2 = i => t.scrollTo({ left: ((i % total) + total) % total * t.clientWidth, behavior: 'smooth' });
   t.onscroll = () => { n.textContent = (idx() + 1) + ' / ' + total; };
-  /* PC: 마우스로 끌어서 넘기기(터치·트랙패드는 기본 스크롤) */
-  let sx = 0, sl = 0, drag = false, moved = false;
-  t.onpointerdown = e => { if (e.pointerType !== 'mouse') return; drag = true; moved = false; sx = e.clientX; sl = t.scrollLeft; t.style.scrollSnapType = 'none'; t.style.cursor = 'grabbing'; };
-  window.onpointermove = e => { if (!drag) return; const dx = e.clientX - sx; if (Math.abs(dx) > 5) moved = true; t.scrollLeft = sl - dx; };
-  window.onpointerup = e => { if (!drag) return; drag = false; t.style.cursor = ''; const dx = e.clientX - sx, base = Math.round(sl / t.clientWidth); t.style.scrollSnapType = ''; go2(Math.abs(dx) > 60 ? base + (dx < 0 ? 1 : -1) : base); };
-  t.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
-  /* 자동 전환 5초 (마우스를 올리거나 끌고 있으면 멈춤) */
-  let hover = false; t.onmouseenter = () => hover = true; t.onmouseleave = () => hover = false;
-  hbTimer = setInterval(() => { if (!document.body.contains(t)) { clearInterval(hbTimer); return; } if (!hover && !drag) go2(idx() + 1); }, 5000);
+  /* < > 버튼으로 넘기기 (터치는 옆으로 밀기) */
+  const pv = $('#hb-prev'), nx = $('#hb-next'); let hover = false, hold = 0;
+  const step = d => { hold = Date.now(); go2(idx() + d); };
+  if (pv) pv.onclick = () => step(-1); if (nx) nx.onclick = () => step(1);
+  /* 자동 전환 5초 (마우스를 올렸거나 방금 직접 넘겼으면 쉼) */
+  t.onmouseenter = () => hover = true; t.onmouseleave = () => hover = false;
+  hbTimer = setInterval(() => { if (!document.body.contains(t)) { clearInterval(hbTimer); return; } if (!hover && Date.now() - hold > 8000) go2(idx() + 1); }, 5000);
 };
 ACT.openColl = t => go('collection', { id: t.dataset.v });
 V.collection = p => {

@@ -33,7 +33,7 @@ body{font-weight:400}
 .sec{padding-top:34px}
 .sec-h h3,.h22{font-size:22px;font-weight:400;letter-spacing:-.8px;margin:0}
 /* 홈 배너 = 노랑 카드 */
-.hb6{margin:26px 16px 0}
+.bnr6{position:relative;margin:26px 16px 0}
 .hb-track{border-radius:28px}
 .hb-s{height:300px;padding:24px 22px;border-radius:28px}
 .hb-t{font-size:36px;font-weight:300;letter-spacing:-1.4px;line-height:1.12}
@@ -276,3 +276,10 @@ button,.btn{transition:background-color .2s ease}
 /* 상품 카드 찜 하트: 원 안에 하트 */
 .pcard .hb{width:28px;height:28px;background:rgba(255,255,255,.94);box-shadow:0 1px 4px rgba(0,0,0,.14)}
 .pcard .hb svg{width:15px;height:15px}
+
+/* 홈 배너: 아래 오른쪽 < 1 / 5 > */
+.hb-ctl{position:absolute;right:18px;bottom:24px;height:46px;display:flex;align-items:center;gap:6px}
+.hb-ctl .hb-n{position:static;right:auto;bottom:auto}
+.hb-ar{width:32px;height:32px;border-radius:50%;border:0;background:#111;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.hb-ar .ico{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hb-ar:active{transform:scale(.92)}
