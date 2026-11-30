@@ -8,7 +8,7 @@ ACT.like = t => {
 ACT.back = () => back();
 ACT.openBrand = t => { DF = { id: t.dataset.v, cat: '전체', q: '', sort: null, tab: 'prod' }; go('brandDetail', { id: t.dataset.v }); };
 ACT.openProduct = t => { openProduct(t.dataset.v); };
-const newLF = (sort = 'helpful') => ({ sort, sizes: [], h: [], w: [], op: null, similar: false, kw: [] });
+const newLF = (sort = 'helpful') => ({ sort, sizes: [], h: [], w: [], op: null, similar: false, kw: [], ph: false });
 function openProduct(id, tabName = 'chart') {
   S.recent = [id, ...S.recent.filter(x => x !== id)].slice(0, 10); save();
   LF = newLF(); go('product', { id, tab: tabName });
@@ -170,6 +170,7 @@ function filterReviews(pid) {
   if (LF.sizes.length) rs = rs.filter(r => LF.sizes.includes(r.sz));
   if (LF.h.length) { const xs = HR.filter(a => LF.h.includes(a[0])); rs = rs.filter(r => xs.some(x => U(r)[0] >= x[1] && U(r)[0] < x[2])); }
   if (LF.w.length) { const xs = WR.filter(a => LF.w.includes(a[0])); rs = rs.filter(r => xs.some(x => U(r)[1] >= x[1] && U(r)[1] < x[2])); }
+  if (LF.ph) rs = rs.filter(r => RV_PHOTO[r.id]);
   if (LF.op) rs = rs.filter(r => r.op === LF.op);
   if (LF.kw.length) rs = rs.filter(r => LF.kw.every(k => kwOf(r).includes(k)));
   if (LF.similar && S.body) rs = rs.filter(r => Math.abs(U(r)[0] - S.body.h) <= 6 && Math.abs(U(r)[1] - S.body.w) <= 7);
@@ -188,6 +189,7 @@ function reviewCard(r) {
   <div class="rv-info"><span><i>체형</i><b>${u[0]}cm · ${u[1]}kg</b></span><span><i>구매</i><b>${esc(r.sz)}</b></span><span><i>추천</i><b>${esc(r.fs)}</b></span></div>
   <div class="chips rv-pills"><span class="pill ${OPCLS[r.op]}">${r.op}</span>${lo ? `<span class="pill ${FDCLS[lo] || ''}">${esc(lo)}</span>` : ''}${PILL_PARTS(r).map(([k, v]) => `<span class="pill ${FDCLS[v]}">${k} ${v}</span>`).join('')}</div>
   <div class="txt">${esc(r.t)}</div>
+  ${RV_PHOTO[r.id] ? `<img class="rvph7" src="${RV_PHOTO[r.id]}" alt="착용 사진" loading="lazy" onerror="this.remove()">` : ''}
   ${kwOf(r).length ? `<div class="rv-kw">${kwOf(r).slice(0, 3).map(k => '#' + esc(k)).join('  ')}</div>` : ''}
   <div class="rv-ft"><button class="act heart ${liked ? 'on' : ''}" data-a="like" data-k="review" data-v="${r.id}">${ico('heart')}${likeN(r)}</button><span class="act" style="pointer-events:none">${ico('chat')}답글 ${repN(r)}</span></div></div>`;
 }
@@ -198,12 +200,13 @@ function reviewBlock(pid) {
   return `<div class="pad"><div class="rv-sum"><div class="rv-score"><div class="rv-avg">${n ? avg.toFixed(1) : '–'}</div>${stars(Math.round(avg))}<div class="xs mute">후기 ${n}건</div></div>
   <div class="grow">${['작은 편', '정사이즈', '큰 편'].map(o => `<div class="row" style="gap:8px;margin:4px 0"><span class="xs" style="width:48px">${o}</span><div class="bar"><i style="width:${d(o)}%"></i></div><span class="xs num mute" style="width:32px;text-align:right">${d(o)}%</span></div>`).join('')}</div></div>
   ${kt.length ? `<div class="chips scroll mt12" style="margin-top:12px">${kt.map(([k, c]) => `<button class="chip kwc ${LF.kw.includes(k) ? 'on' : ''}" data-a="rvKw" data-v="${esc(k)}">#${esc(k)} <span class="mute">${c}</span></button>`).join('')}</div>` : ''}</div>
-  <div class="rv-bar"><div class="row between"><button class="chip ${af.length ? 'on' : ''}" data-a="openFilter">필터${af.length ? ' ' + af.length : ''} ▾</button><span class="row" style="gap:8px"><span class="xs mute">${rs.length}건${af.length ? ` / 전체 ${n}건` : ''}</span><select class="inp sortsel" data-c="rvSortSel" aria-label="후기 정렬">${RV_SORTS.map(([k, l]) => `<option value="${k}" ${LF.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
+  <div class="rv-bar"><div class="row between"><span class="row" style="gap:6px"><button class="chip ${af.length ? 'on' : ''}" data-a="openFilter">필터${af.length ? ' ' + af.length : ''} ▾</button>${all.some(r => RV_PHOTO[r.id]) ? `<button class="chip ${LF.ph ? 'on' : ''}" data-a="rvPh">사진 후기 ${all.filter(r => RV_PHOTO[r.id]).length}</button>` : ''}</span><span class="row" style="gap:8px"><span class="xs mute">${rs.length}건${af.length ? ` / 전체 ${n}건` : ''}</span><select class="inp sortsel" data-c="rvSortSel" aria-label="후기 정렬">${RV_SORTS.map(([k, l]) => `<option value="${k}" ${LF.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
   ${af.length ? `<div class="chips scroll" style="margin-top:8px">${af.map(([k, v, l]) => `<button class="chip x" data-a="rmFilter" data-k="${k}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>` : ''}</div>
   ${rs.length ? rs.map(reviewCard).join('') : emptyHTML('', emptyBtn('rvReset', '필터 초기화'))}`;
 }
 CHG.rvSortSel = t => { LF.sort = t.value; reRender(); };
 ACT.helpful = t => { const id = t.dataset.v; if (S.helpful[id]) delete S.helpful[id]; else S.helpful[id] = 1; save(); reRender(); };
+ACT.rvPh = () => { LF.ph = !LF.ph; reRender(); };
 ACT.rvSort = t => { LF.sort = t.dataset.v; reRender(); };
 ACT.rvReset = () => { LF = newLF(LF.sort); reRender(); };
 ACT.rvKw = t => { const k = t.dataset.v; LF.kw = LF.kw.includes(k) ? LF.kw.filter(x => x !== k) : [...LF.kw, k]; reRender(); };
@@ -287,12 +290,11 @@ V.review = p => {
   <div class="grid3 mt16" style="gap:8px"><div class="card fill" style="padding:10px;text-align:center"><div class="xs mute">구매 사이즈</div><b style="font-size:18px">${r.sz}</b></div><div class="card fill" style="padding:10px;text-align:center"><div class="xs mute">딱 맞는 사이즈</div><b style="font-size:18px">${r.fs}</b></div><div class="card fill" style="padding:10px;text-align:center"><div class="xs mute">사이즈감</div><span class="pill ${OPCLS[r.op]}" style="margin-top:4px">${r.op}</span></div></div>
   <div class="mt16"><b>부위별 착용감</b>${r.fd ? `<div class="card mt8" style="padding:2px 14px">${Object.entries(r.fd).map(([k, v]) => `<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line)"><span class="sm">${k}</span><span class="row" style="gap:8px">${r.ez && r.ez[k] != null ? `<span class="xs mute num">${k === '총장' ? '기준 대비 ' : '여유 '}${sgn(r.ez[k])}cm</span>` : ''}<span class="pill ${FDCLS[v]}">${v}</span></span></div>`).join('')}</div>` : `<p class="sm mute">부위별 정보 미확인</p>`}</div>
   <div class="mt16"><b>후기 키워드</b><div class="kws" style="margin-top:8px">${kwOf(r).map(k => `<span class="kw">#${esc(k)}</span>`).join('')}</div></div>
-  <div class="mt16"><b>후기</b><p style="margin:6px 0 0;white-space:pre-wrap">${esc(r.t)}</p><div class="xs mute mt8">${r.d || '작성일 미확인'}${r.real ? ' · <span class="tag-real" style="margin:0">실제 후기</span>' : ' · 더미 데이터'}</div></div>
+  <div class="mt16"><b>후기</b><p style="margin:6px 0 0;white-space:pre-wrap">${esc(r.t)}</p>${RV_PHOTO[r.id] ? `<img class="rvph7 big" src="${RV_PHOTO[r.id]}" alt="착용 사진" onerror="this.remove()">` : ''}<div class="xs mute mt8">${r.d || '작성일 미확인'}${r.real ? ' · <span class="tag-real" style="margin:0">실제 후기</span>' : ' · 더미 데이터'}</div></div>
   <div class="mt16" style="border-top:1px solid var(--line);padding-top:14px"><b>답글 ${rps.length}</b>
     <div id="rplist">${threadHTML(rps) || `<div class="empty" style="padding:18px"><b class="en">아직 답글이 없어요</b></div>`}</div>
     ${S.loggedIn ? `${RPT ? `<div class="rpto"><span class="sm">@${esc(RPT.name)}님에게 답글</span><button class="link xs" data-a="rpToX">취소</button></div>` : ''}<div class="rpbox"><textarea id="rp-t" class="inp" rows="2" maxlength="300" data-i="rp" placeholder="${RPT ? '@' + esc(RPT.name) : '답글 남기기'}">${esc(RP)}</textarea><button class="btn pri s" data-a="rpSend" data-v="${r.id}">등록</button></div>`
-      : `<div class="card fill row between" style="padding:12px 14px;margin-top:10px"><span class="sm">로그인 후 답글을 남길 수 있어요</span><button class="btn s pri" data-a="goLogin">로그인</button></div>`}</div></div><div style="height:90px"></div>
-  <div class="dock" style="position:sticky;bottom:0"><div class="row"><button class="btn grow ${liked ? 'liked' : ''}" data-a="like" data-k="review" data-v="${r.id}">${ico('heart', 'ico')} 좋아요 ${likeN(r)}</button></div></div>`;
+      : `<div class="card fill row between" style="padding:12px 14px;margin-top:10px"><span class="sm">로그인 후 답글을 남길 수 있어요</span><button class="btn s pri" data-a="goLogin">로그인</button></div>`}</div></div><div style="height:28px"></div>`;
 };
 ACT.openReview = t => { RPT = null; RP = ''; go('review', { id: t.dataset.v }); };
 ACT.rpTo = t => { if (!S.loggedIn) { goLoginSheet(); return; } RPT = { id: t.dataset.v, name: t.dataset.n }; reRender(); const ta = $('#rp-t'); if (ta) { ta.focus(); ta.scrollIntoView({ block: 'center' }); } };

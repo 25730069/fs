@@ -223,7 +223,8 @@ function render(keepScroll) {
   view.scrollTop = keepScroll ? (cur.sy || 0) : (cur.sy || 0);
   const full = ['tutorial', 'analyzing'].includes(cur.v);
   $('#nav').style.display = full ? 'none' : '';
-  const rootOf = { home: 'home', brand: 'brand', brandDetail: 'brand', plist: 'brand', product: 'brand', review: 'brand', measure: 'measure', tutorial: 'measure', analyzing: 'measure', saved: 'measure', records: 'records', feedback: 'records', closetAdd: 'records', likes: '', notifs: '', my: 'my', profile: 'my', myfit: 'my', recent: 'my', photos: 'my', login: 'my', signup: 'my', withdraw: 'my' };
+  $('#appbar').style.display = cur.v === 'analyzing' ? 'none' : '';   // 분석 중에는 위쪽 헤더도 숨겨 화면 전체를 써요
+  const rootOf = { home: 'home', brand: 'brand', brandDetail: 'brand', plist: 'brand', product: 'brand', review: 'brand', measure: 'measure', tutorial: 'measure', analyzing: 'measure', saved: 'measure', records: 'records', feedback: 'records', closetAdd: 'records', likes: '', notifs: '', my: 'my', mine: 'my', myReview: 'my', profile: 'my', myfit: 'my', recent: 'my', photos: 'my', login: 'my', signup: 'my', withdraw: 'my' };
   let t = rootOf[cur.v] ?? 'my';
   if (cur.v === 'result') t = cur.p.rid ? 'records' : 'measure';
   if (cur.v === 'saved' && cur.p.rid) t = 'records';
@@ -289,7 +290,7 @@ const IC = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   thumb: '<path d="M7 11v9H4v-9zM7 11l4-8c2 0 3 1 3 3l-1 4h6a2 2 0 0 1 2 2.300l-1.300 6A2 2 0 0 1 17.800 20H7"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.700 7L4 20l1.200-4.400A8 8 0 1 1 21 12z"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', chev: '<path d="M9 5l7 7-7 7"/>'
+  plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', chev: '<path d="M9 5l7 7-7 7"/>', eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', eyeOff: '<path d="M10.6 5.2A10.5 10.5 0 0 1 12 5.5c6.4 0 10 6.500 10 6.500a17 17 0 0 1-3.200 4M6.400 6.500A17 17 0 0 0 2 12s3.600 6.500 10 6.500a10 10 0 0 0 4-.8"/><path d="M3 3l18 18"/><path d="M9.900 9.900a3 3 0 0 0 4.200 4.200"/>'
 };
 const ico = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24">${IC[n]}</svg>`;
 

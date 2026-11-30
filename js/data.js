@@ -3,7 +3,7 @@
    data/products.json 상품 (product_id, brand_id, name, category, sub_category, gender, fit_type, sleeve_type, stretch, price, colors, sizes, size_chart, release_date, meta)
    data/reviews.json  후기 (review_id, product_id, reviewer_id, reviewer_nick, reviewer_handle, height_cm, weight_kg, purchased_size, size_opinion, … meta)
    필드 설명과 허용값은 README.md 의 '데이터 명세' 참고 */
-const DATA_VER = '20261130030000'; // 빌드 시각: 예전 JSON·JS가 브라우저에 남아 새 파일과 섞이는 것을 막아요
+const DATA_VER = '20261130182000'; // 빌드 시각: 예전 JSON·JS가 브라우저에 남아 새 파일과 섞이는 것을 막아요
 const DATA_FILES = { brands: 'data/brands.json', products: 'data/products.json', reviews: 'data/reviews.json' };
 async function fetchRaw() {
   if (location.protocol === 'file:') {   // 파일을 더블클릭해 연 경우: 브라우저가 fetch로 로컬 JSON을 막으므로 data/bundle.js(같은 내용의 사본)를 읽어요
@@ -18,6 +18,10 @@ const STYLES = ['캐주얼', '시티', '시티보이', '클래식', '에스닉',
 /* 이미지: asset/ 폴더 (brands=브랜드 로고, kinds=상품 종류 사진, categories=카테고리 배너). 파일이 없거나 깨지면 onerror 로 이미지를 지워 "이미지" 자리표시가 그대로 보여요. */
 const IMG_ON = true;
 const KIND_SLUG = {"가디건": "cardigan", "긴소매 티셔츠": "longsleeve-tee", "니트": "knit", "맨투맨": "sweatshirt", "블라우스": "blouse", "셔츠": "shirt", "슬리브리스": "sleeveless", "크롭 티셔츠": "crop-tee", "티셔츠": "tee", "폴로 셔츠": "polo", "후드 티셔츠": "hoodie", "데님 재킷": "denim-jacket", "레더 재킷": "leather-jacket", "바람막이": "windbreaker", "블레이저": "blazer", "블루종": "blouson", "숏 패딩": "short-padding", "코트": "coat", "트렌치 코트": "trench-coat", "트위드 재킷": "tweed-jacket", "패딩": "padding", "플리스 재킷": "fleece-jacket", "후드 집업": "hoodie-zipup", "니트 원피스": "knit-dress", "롱 원피스": "long-dress", "미니 원피스": "mini-dress", "셔츠 원피스": "shirt-dress", "슬리브리스 원피스": "sleeveless-dress", "데님 팬츠": "denim-pants", "레깅스": "leggings", "숏 팬츠": "shorts", "스커트": "skirt", "슬랙스": "slacks", "조거 팬츠": "jogger-pants", "카고 팬츠": "cargo-pants", "코튼 팬츠": "cotton-pants", "트레이닝 팬츠": "training-pants"};
+const RV_PHOTO = { R03393: 'rv_R03393', R00325: 'rv_R00325', R02729: 'fd_FU0001', R04235: 'fd_FU0001', R02709: 'fd_FU0035', R03542: 'fd_FU0035', R00851: 'fd_FU0028', R01197: 'fd_FU0028', R02291: 'fd_FU0022', R02108: 'fd_FU0022' };
+Object.keys(RV_PHOTO).forEach(k => { RV_PHOTO[k] = 'asset/photos/' + RV_PHOTO[k] + '.webp'; });   // 후기 사진(일부 후기만)
+const FD_PHOTO = { FU0001: 'asset/photos/fd_FU0001.webp', FU0035: 'asset/photos/fd_FU0035.webp', FU0028: 'asset/photos/fd_FU0028.webp', FU0022: 'asset/photos/fd_FU0022.webp' };
+const BANNER_PHOTO = { knit: 1, denim: 1 };   // asset/banners/<컬렉션id>.webp (Unsplash 무료 사진)
 const kindSrc = sc => KIND_SLUG[sc] ? `asset/kinds/${KIND_SLUG[sc]}.webp` : '';
 const pimg = id => { if (!IMG_ON || !id) return ''; const p = typeof prodById !== 'undefined' && prodById[id], u = p && kindSrc(p.sc); return u ? `<img src="${u}" alt="" loading="lazy" onerror="this.remove()">` : ''; };
 const bimg = id => IMG_ON && id ? `<img class="logo-img" src="asset/brands/${id}.webp" alt="" loading="lazy" onerror="this.remove()">` : '';

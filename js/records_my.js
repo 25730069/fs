@@ -21,7 +21,7 @@ const uidErr = v => !/^[a-z0-9_]{4,15}$/.test(v) ? '영문 소문자, 숫자, _ 
 V.profile = () => `${topbar('프로필')}<div class="pad">
   <div style="text-align:center;padding:4px 0 8px">${avatar(84, 'big')}<br><label class="link" for="pf-img" style="cursor:pointer;display:inline-block;margin-top:8px">프로필 이미지 변경</label><input id="pf-img" type="file" accept="image/*" hidden data-c="pfImg"></div>
   <div class="field"><label class="f" for="pf-n">닉네임</label><input id="pf-n" class="inp" maxlength="12" data-i="pf" data-k="nick" value="${esc(PF.nick)}"></div>
-  <div class="field"><label class="f" for="pf-u">아이디</label><input id="pf-u" class="inp" maxlength="15" autocapitalize="none" autocomplete="off" data-i="pf" data-k="uid" value="${esc(PF.uid)}"><div id="pf-uh" class="hint" role="status"></div></div>
+  <div class="field"><label class="f" for="pf-u">아이디</label><input id="pf-u" class="inp" maxlength="15" autocapitalize="none" autocomplete="off" data-i="pf" data-k="uid" value="${esc(PF.uid)}" disabled aria-disabled="true"><div id="pf-uh" class="hint" role="status"></div></div>
   <div class="field"><label class="f" for="pf-b">한 줄 소개</label><input id="pf-b" class="inp" maxlength="30" data-i="pf" data-k="bio" value="${esc(PF.bio)}" placeholder="예: 오버핏 좋아하는 160cm"></div>
   <button class="li" data-a="goStyles" style="border:1px solid var(--line2);border-radius:12px;padding:14px"><span class="grow"><b>선호 스타일</b><span class="sm mute" style="display:block;margin-top:2px">${PF.styles.length ? PF.styles.map(esc).join(', ') : '선택 안 함'}</span></span><span class="chev">›</span></button></div>
   <div class="dock"><button class="btn pri full" data-a="pfSave">저장</button></div>`;
@@ -70,7 +70,7 @@ V.privacy = () => !PV.ok ? `${topbar('개인정보 관리')}<div class="pad"><h1
   <div class="field mt16"><label class="f" for="pv-p">비밀번호</label><input id="pv-p" class="inp" type="password" autocomplete="current-password" data-i="pv" value="${esc(PV.pw)}"><div id="pv-e" class="hint" style="color:var(--tight)" role="alert">${esc(PV.err)}</div></div>
   <div class="xs mute" style="text-align:center;margin-top:10px">소셜 로그인 계정은 해당 계정으로 다시 로그인해 확인해요.</div></div><div class="dock"><button class="btn pri full" data-a="pvOk">확인</button></div>`
   : `${topbar('개인정보 관리')}<div class="pad" style="padding-top:4px">
-  <div class="list flat" style="margin:0 -16px"><div class="li"><span class="grow">이메일</span><span class="mute sm">${esc(S.account ? S.account.email : 'demo@fitsense.kr').replace(/^(.{2}).*(@.*)$/, '$1***$2')}</span></div>
+  <div class="list flat" style="margin:0 -16px"><div class="li"><span class="grow">아이디</span><span class="mute sm">${esc(S.account ? (S.account.uid || '-') : 'demo')}</span></div><div class="li"><span class="grow">이메일</span><span class="mute sm">${esc(S.account ? S.account.email : 'demo@fitsense.kr').replace(/^(.{2}).*(@.*)$/, '$1***$2')}</span></div>
   <div class="li"><span class="grow"><b>후기·답글에 키·몸무게 공개</b><span class="xs mute" style="display:block">내 체형이 표시돼 다른 사람의 사이즈 선택에 도움이 돼요</span></span><button class="sw ${S.profile.showBody ? 'on' : ''}" data-a="pvBody" role="switch" aria-checked="${S.profile.showBody}" aria-label="체형 공개"></button></div>
   <button class="li" data-a="goWithdraw"><span class="grow" style="color:var(--tight)">회원 탈퇴</span><span class="chev">›</span></button></div></div>`;
 INP.pv = t => { PV.pw = t.value; };
@@ -92,7 +92,7 @@ const origMyfit = ACT.goMyfit; ACT.goMyfit = () => { loadBD(); origMyfit(); };
 ACT.myfitSave = () => { if (commitBody()) { toast('마이핏을 저장했어요'); back(); } };
 
 /* ---------- 로그인 · 회원가입 · 로그아웃 · 회원 탈퇴 (프로토타입: 계정 정보는 이 브라우저에만 저장) ---------- */
-const newAU = () => ({ mode: 'login', email: '', pw: '', pw2: '', name: '', agree: false });
+const newAU = () => ({ mode: 'login', uid: '', idChk: '', email: '', pw: '', pw2: '', name: '', agree: false });
 let AU = newAU(), WD = { agree: false, reason: '' };
 const authField = (id, label, type, k, ph, extra = '') => `<div class="field"><label class="f" for="${id}">${label}</label><input id="${id}" class="inp" type="${type}" data-i="au" data-k="${k}" value="${esc(AU[k])}" placeholder="${ph}" autocomplete="off" ${extra}></div>`;
 V.auth = () => {
@@ -467,6 +467,7 @@ function moveToCloset(A) {
 }
 /* ---------- 예시 기록(더미) ---------- */
 function seedRecords() {
+  return;   // 가상 분석 기록·옷장은 만들지 않아요
   if (S.seeded || !S.body) return;
   if (!S.records.length) {
     const mk = (cat, bid, date, fb) => { const p = PR.find(x => x.b === bid && x.c === cat && x.ch); const A = buildAnalysis({ cat, brandId: bid, productId: p.id, rows: {}, size: 'M', photo: null, brandText: '' }); A.sample = true; A.date = date; if (fb) A.fb = { size: A.rec, overall: '정핏', parts: { 가슴: '적당', 총장: '적당' }, kw: ['정사이즈 추천', '레귤러해요'], memo: '예시 피드백 · 기대한 대로 잘 맞아요', date }; return A; };
@@ -533,7 +534,7 @@ ACT.inqSend = () => {
 /* ---------- 프로토타입 패널 · 이벤트 · 시작 ---------- */
 function ensureBody() { if (!S.body) S.body = { h: 162, w: 53, pref: '기본 핏', updated: today() }; seedRecords(); }
 function ensureLikes() { if (!S.likes.product.length) { const u = BR.find(b => b.n === '유니클로') || BR[0], z = BR.find(b => b.n === '자라') || BR[1]; S.likes.product = [pidFirst, (PR.find(p => p.b === z.id && p.c === '아우터') || PR[1]).id]; S.likes.brand = [String(u.id), String(z.id)]; const r = (revByProd[pidFirst] || [])[0]; if (r) S.likes.review = [r.id]; } }
-function ensureAccount() { if (!S.account) S.account = { name: '핏센스 유저', email: 'demo@fitsense.kr', pw: 'demo1234!', joined: today() }; S.loggedIn = true; save(); }
+function ensureAccount() { if (!S.account) S.account = { name: '핏센스 유저', uid: 'demo', email: 'demo@fitsense.kr', pw: 'demo1234!', joined: today() }; S.loggedIn = true; save(); }
 const st = (...a) => { stack = a.map(([v, p]) => ({ v, p: p || {} })); };
 const pidFirst = (PR.find(p => (brandById[p.b] || {}).n === '유니클로' && p.c === '상의') || PR[0]).id;
 const JUMPS = {

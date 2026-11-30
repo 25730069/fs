@@ -105,10 +105,12 @@ const vdTxt = o => !o ? '' : o.state === 'nofit' ? '맞는 사이즈 없음' : o
 const vdCls = o => o ? 'v-' + o.state : '';
 const pCard = (p, size) => { const o = S.body ? productOutcome(p, S.body) : null; return `<button class="mini" data-a="openProduct" data-v="${p.id}"><div class="ph"><span>이미지</span>${pimg(p.id)}</div><div class="bn6">${esc(brandById[p.b].n)}</div><div class="sm clamp2">${esc(p.n)}</div><div class="num b" style="margin-top:2px">${won(p.pr)}</div>${o ? `<div class="vd ${vdCls(o)}">${vdTxt(o)}</div>` : ''}</button>`; };
 const br = t => esc(t).replace(/\n/g, '<br>');
+const bnrImg = l => { const x = l && l[0], u = x && kindSrc(x.p.sc); return u ? `<img class="hb-pi" src="${u}" alt="" loading="lazy" onerror="this.remove()">` : ''; };
 function bannerHTML() {
-  const b = S.body, cm = collections(), cs = COLLS.filter(c => cm[c.id].length);
+  const b = S.body, cm = collections(), cs = COLLS.filter(c => cm[c.id].length).sort((x, y) => (BANNER_PHOTO[y.id] ? 1 : 0) - (BANNER_PHOTO[x.id] ? 1 : 0));
   if (!cs.length) return '';
-  return `<div class="bnr6"><div class="hb-track" id="hb-track">${cs.map(c => `<button class="hb-s ${c.color}" data-a="openColl" data-v="${c.id}"><span class="hb-sub">${b ? `${b.h} · ${b.w} 기준 ` : ''}${cm[c.id].length}개</span><span class="hb-t">${br(c.t)}</span><span class="hb-go">모아보기 →</span></button>`).join('')}</div><div class="hb-ctl"><button class="hb-ar" id="hb-prev" aria-label="이전 배너">${ico('back', 'ico')}</button><span class="hb-n" id="hb-n">1 / ${cs.length}</span><button class="hb-ar" id="hb-next" aria-label="다음 배너">${ico('chev', 'ico')}</button></div></div>`;
+  const card = c => { const ph = BANNER_PHOTO[c.id]; return `<button class="hb-s ${c.color}${ph ? ' img' : ''}" data-a="openColl" data-v="${c.id}"${ph ? ` style="--bg:url(../asset/banners/${c.id}.webp)"` : ''}>${ph ? '' : bnrImg(cm[c.id])}<span class="hb-sub">${b ? `${b.h}cm · ${b.w}kg 체형 기준` : '후기로 고른 추천'}</span><span class="hb-t">${br(c.t)}</span><span class="hb-go">${cm[c.id].length}개 모아보기 →</span></button>`; };
+  return `<div class="bnr6"><div class="hb-track" id="hb-track">${cs.map(card).join('')}</div><div class="hb-ctl"><button class="hb-ar" id="hb-prev" aria-label="이전 배너">${ico('back', 'ico')}</button><span class="hb-n" id="hb-n">1 / ${cs.length}</span><button class="hb-ar" id="hb-next" aria-label="다음 배너">${ico('chev', 'ico')}</button></div></div>`;
 }
 let hbTimer = null;
 V['home$after'] = () => {
@@ -187,10 +189,11 @@ V.measure = () => {
   <div class="card fill row between" style="padding:11px 14px"><span class="sm"><b>내 신체</b> ${S.body ? `${S.body.h}cm · ${S.body.w}kg · ${esc(S.body.pref)}` : '미입력'}${S.bodyPhoto ? ' · 사진 있음' : ''}</span><button class="link" data-a="mStep" data-v="1">수정</button></div>
   <div class="field mt16"><label class="f">옷 타입</label><div class="chips">${chipsHTML(CATS, M.cat, 'mCat')}</div></div>
   <div class="field" style="position:relative"><label class="f" for="ta">브랜드</label>
-    <div class="search"><input id="ta" class="inp" autocomplete="off" placeholder="${M.brandFree ? '(직접 입력)' : '브랜드 검색 (초성 가능 · 예: ㅇㄴㅋㄹ)'}" data-i="ta" value="${esc(M.brandText)}" onfocus="taShow()">${ico('search')}</div>
+    <div class="search"><input id="ta" class="inp" autocomplete="off" placeholder="${M.brandFree ? '브랜드명을 직접 입력해 주세요 (선택)' : '브랜드 검색 (초성 가능 · 예: ㅇㄴㅋㄹ)'}" data-i="ta" value="${esc(M.brandText)}" onfocus="taShow()">${ico('search')}</div>
     <div id="ta-list" hidden></div>
     </div>
   ${prods.length ? `<div class="field"><label class="f" for="msel">상품 불러오기 <span class="mute b sm">선택</span></label><select id="msel" class="inp" data-c="mProd"><option value="">다른 사이트의 상품이에요 (직접 올릴게요)</option>${prods.map(p => `<option value="${p.id}" ${M.productId === p.id ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select></div>` : ''}
+  ${!M.productId ? `<div class="field"><label class="f" for="mname">상품명 <span class="mute b sm">선택</span></label><input id="mname" class="inp" autocomplete="off" maxlength="60" placeholder="상품명을 직접 입력해 주세요" data-i="mName" value="${esc(M.name)}"></div>` : ''}
   ${M.productId && prod ? `<div class="card fill row" style="padding:10px 12px;gap:10px;margin-bottom:16px"><span class="ph" style="width:40px;height:48px;flex:none"><span>이미지</span>${pimg(prod.id)}</span><span class="grow sm"><b>${esc(prod.n)}</b><br><span class="mute">${won(prod.pr)}</span></span></div>` : `
   <div class="field"><div class="row between" style="margin-bottom:5px"><label class="f" style="margin:0">사이즈표 <button class="info" data-a="photoInfo" aria-label="어떤 사진을 올리면 되나요?">i</button></label><span class="pill tight">필수</span></div>
     <label class="upload" for="mphoto" style="cursor:pointer">${M.photo ? `<img src="${M.photo}" alt="첨부한 사이즈표">` : `<span>${ico('plus', 'ico')}<br><b>사진 첨부</b><br><span class="xs mute">상품 상세 페이지의 사이즈표를 캡처해 주세요</span></span>`}</label>
@@ -239,9 +242,10 @@ function taList() {
   return h;
 }
 window.taShow = () => { const l = $('#ta-list'); if (!l) return; l.className = 'ta-list'; l.hidden = false; l.innerHTML = taList(); };
+INP.mName = t => { M.name = t.value; };
 INP.ta = t => { M.brandText = t.value; M.brandId = null; M.productId = null; taShow(); mUpdate(); };
 ACT.taPick = t => { const b = brandById[t.dataset.v]; M.brandFree = false; M.brandId = b.id; M.brandText = b.n; M.productId = null; M.rows = {}; reRender(); };
-ACT.taFree = () => { M.brandId = null; M.brandFree = true; M.productId = null; const l = $('#ta-list'); if (l) l.hidden = true; reRender(); };
+ACT.taFree = () => { M.brandId = null; M.brandFree = true; M.productId = null; const l = $('#ta-list'); if (l) l.hidden = true; reRender(); const i = $('#ta'); if (i) i.focus(); };
 document.addEventListener('click', e => { const l = $('#ta-list'); if (l && !l.hidden && !e.target.closest('#ta-list') && e.target.id !== 'ta') l.hidden = true; });
 ACT.mGo = () => { if (mReady()) runAnalysis(); };
 function runAnalysis() { CUR = buildAnalysis(M); RT = 'viz'; RE = false; go('analyzing', { next: { v: 'result', p: {} } }); }
@@ -278,9 +282,8 @@ V.result = p => {
   const neigh = o.state === 'nofit' ? [] : [SZ[SZ.indexOf(o.best) - 1], SZ[SZ.indexOf(o.best) + 1]].filter(s => s && A.chart[s]).map(s => neighborText(o, A.cat, s)).filter(Boolean);
   const sims = pr ? similarReviews(pr.id, A.body) : [];
   const alts = o.state === 'nofit' ? PR.filter(x => x.c === A.cat && x.id !== A.productId && (!pr || x.sc === pr.sc) && genderOk(x)).map(x => ({ x, oc: productOutcome(x, A.body) })).filter(y => y.oc && y.oc.state === 'fit').sort((a, c) => (revByProd[c.x.id]?.length || 0) - (revByProd[a.x.id]?.length || 0)).slice(0, 3) : [];
-  const buy = o.state === 'nofit'
-    ? `<button class="btn pri grow" data-a="mNew">다른 옷 측정하기 →</button>`
-    : (site ? `<a class="btn pri grow" href="${esc(site)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">${o.best}로 구매하기 →</a>` : `<button class="btn pri grow" data-a="mNew">다른 옷 측정하기 →</button>`);
+  const buyLink = o.state !== 'nofit' && site ? (cls, st = '') => `<a class="btn ${cls}" href="${esc(site)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;${st}">${o.best}로 구매하기 →</a>` : null;
+  const dock = fromRec ? (buyLink ? `<button class="btn flat grow" data-a="mNew">다른 옷 측정하기</button>${buyLink('pri grow')}` : `<button class="btn pri grow" data-a="mNew">다른 옷 측정하기</button>`) : `<button class="btn flat grow" data-a="mNew">다른 옷 측정하기</button><button class="btn pri grow" data-a="rSave">저장</button>`;
   return `${topbar(fromRec ? '기록' : '결과', { left: 'close' })}
   <div class="rs">
   <div class="rs-prod"><span class="ph"><span>이미지</span>${pr ? pimg(pr.id) : ''}</span><span><span class="xs mute" style="display:block">${esc(A.brandName)}</span><span class="sm">${esc(A.productName || A.cat)}</span></span></div>
@@ -294,8 +297,8 @@ V.result = p => {
   <div class="acc field" style="margin-top:24px"><button data-a="rEdit" aria-expanded="${RE}"><span>실측 수정</span><span>${RE ? '−' : '+'}</span></button>
     ${RE ? `<div class="in"><div class="grid2">${PARTS[A.cat].filter(k => A.chart[sel][k] != null).map(k => `<div><label class="f" for="re-${k}">${k}</label><div class="unit"><input id="re-${k}" class="inp num" inputmode="decimal" data-i="re" data-k="${k}" value="${esc(A.chart[sel][k] ?? '')}"><i>cm</i></div></div>`).join('')}</div><button class="btn pri full mt12" data-a="rRe">다시 분석</button></div>` : ''}</div>
   ${fromRec ? `<button class="btn ${A.fb ? 'flat' : 'pri'} full" data-a="fbOpen" data-v="${A.id}" style="margin:16px 0 14px">${A.fb ? '착용 피드백 수정' : '착용 피드백 남기기'}</button>${recordFeedbackHTML(A)}` : ''}
-  </div><div style="height:96px"></div>
-  <div class="dock" style="position:sticky;bottom:0"><div class="row">${fromRec ? '' : '<button class="btn flat" data-a="rSave" style="width:92px">저장</button>'}${buy}</div></div>`;
+  ${!fromRec && buyLink ? buyLink('flat full', 'margin-top:16px') : ''}</div><div style="height:96px"></div>
+  <div class="dock" style="position:sticky;bottom:0"><div class="row">${dock}</div></div>`;
 };
 const getA = () => { const p = stack.at(-1).p; return p.rid ? S.records.find(r => r.id === p.rid) : CUR; };
 ACT.rSize = t => { getA().sel = t.dataset.v; RE = false; const sc = $('#szc'), x = sc ? sc.scrollLeft : 0; reRender(); const n = $('#szc'); if (n) n.scrollLeft = x; };
@@ -312,7 +315,7 @@ ACT.rRe = () => {
 };
 /* 다시 측정: 처음이 아니라 방금 입력한 옷 정보가 남은 '옷 입력' 화면으로 */
 ACT.rAgain = () => { if (!M) M = newM(); M.step = 2; loadBD(); stack = [{ v: 'home', p: {} }, { v: 'measure', p: {} }]; render(); $('#view').scrollTop = 0; };
-ACT.mNew = () => { M = newM(2); loadBD(); stack = [{ v: 'home', p: {} }, { v: 'measure', p: {} }]; render(); $('#view').scrollTop = 0; };
+ACT.mNew = () => { const top = stack.at(-1); if (top && top.v === 'result' && !top.p.rid && CUR && !CUR.saved && !S.records.some(r => r.id === CUR.id)) { CUR.saved = true; delete CUR._draft; S.records.unshift(JSON.parse(JSON.stringify(CUR))); save(); setTimeout(() => toast('저장하지 않은 결과는 기록에 자동으로 담았어요'), 300); } M = newM(2); loadBD(); stack = [{ v: 'home', p: {} }, { v: 'measure', p: {} }]; render(); $('#view').scrollTop = 0; };
 ACT.rSave = () => { const A = CUR; A.saved = true; delete A._draft; S.records.unshift(JSON.parse(JSON.stringify(A))); save(); replaceTop('saved', { rid: A.id }); };
 
 V.saved = p => {

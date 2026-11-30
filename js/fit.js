@@ -24,12 +24,13 @@ function fitOutcome(cat, chart, body, pref, shift) {
   const rec = recommend(cat, chart, bv, pref, shift || {});
   const evs = Object.fromEntries(sizes.map(s => [s, evalSize(cat, chart[s], bv, pref, shift || {})]));
   const best = rec.best, ev = evs[best], bad = ev.rows.filter(isBad);
-  const hard = bad.find(r => r.v === 'tight' && !r.len && !LEN_PART[r.part] && Math.abs(r.diff) > r.tol * 1.5);
-  const edgeSmall = best === sizes[0] && bad.some(r => r.v === 'loose' && !r.len && Math.abs(r.diff) > r.tol * 1.5);
+  const hard = bad.find(r => r.v === 'tight' && !r.len && !LEN_PART[r.part] && Math.abs(r.diff) > r.tol * 2);   // 허용오차의 2배를 넘게 끼어야 '못 입는' 수준
+  const edgeSmall = best === sizes[0] && bad.some(r => r.v === 'loose' && !r.len && Math.abs(r.diff) > r.tol * 2);
   const edgeBig = best === sizes.at(-1) && !!hard;
   let state = 'fit';
   if (bad.length) state = 'caution';
-  if (hard || edgeSmall || bad.filter(r => !r.len).length >= 2) state = 'nofit';
+  const nl = bad.filter(r => !r.len), big = nl.filter(r => Math.abs(r.diff) > r.tol * 1.5);
+  if (hard || edgeSmall || nl.length >= 3 || (nl.length >= 2 && big.length >= 1)) state = 'nofit';   // 두 부위가 살짝 벗어난 정도는 '한 곳 주의'로 봐요
   const worst = [...bad].sort((a, b) => Math.abs(b.diff) / (b.tol || 1) - Math.abs(a.diff) / (a.tol || 1))[0] || null;
   const byPart = Object.fromEntries(ev.rows.map(r => [r.part, r]));
   const per = sizes.map(s => {
@@ -80,11 +81,11 @@ function similarReviews(pid, body, n = 2) {
 
 /* ---------- 홈 큐레이션: 사이즈 고민 하나를 풀어 주는 모음 5종 ---------- */
 const COLLS = [
-  { id: 'hoodie', t: '소매 안 짧은\n후드', color: 'yellow', test: (p, o) => /후드/.test(p.sc) && o.state !== 'nofit' && o.byPart['소매'] && o.byPart['소매'].v !== 'tight' },
-  { id: 'outer', t: '한 치수 크게\n사야 하는 아우터', color: 'blue', test: p => p.c === '아우터' && (revByProd[p.id] || []).length >= 5 && (revByProd[p.id] || []).filter(r => r.op === '작은 편').length / revByProd[p.id].length >= .3 },
-  { id: 'denim', t: '허리 넉넉한\n데님', color: 'pink', test: (p, o) => /데님/.test(p.sc) && o.state !== 'nofit' && o.byPart['허리'] && o.byPart['허리'].diff >= 0 },
-  { id: 'shoulder', t: '어깨 좁게 나온\n옷 피하기', color: 'yellow', test: (p, o) => ['상의', '아우터', '원피스'].includes(p.c) && o.byPart['어깨'] && o.byPart['어깨'].v === 'tight' },
-  { id: 'knit', t: '정사이즈로\n나오는 니트', color: 'blue', test: p => /니트|가디건/.test(p.sc) && (revByProd[p.id] || []).length >= 5 && (revByProd[p.id] || []).filter(r => r.op === '정사이즈').length / revByProd[p.id].length >= .6 }
+  { id: 'hoodie', t: '소매 안 짧은\n후드 추천', color: 'yellow', test: (p, o) => /후드/.test(p.sc) && o.state !== 'nofit' && o.byPart['소매'] && o.byPart['소매'].v !== 'tight' },
+  { id: 'outer', t: '한 치수 크게 입는\n아우터 모아보기', color: 'blue', test: p => p.c === '아우터' && (revByProd[p.id] || []).length >= 5 && (revByProd[p.id] || []).filter(r => r.op === '작은 편').length / revByProd[p.id].length >= .3 },
+  { id: 'denim', t: '허리 넉넉한\n데님 추천', color: 'pink', test: (p, o) => /데님/.test(p.sc) && o.state !== 'nofit' && o.byPart['허리'] && o.byPart['허리'].diff >= 0 },
+  { id: 'shoulder', t: '어깨 좁은 옷\n피해서 모아보기', color: 'yellow', test: (p, o) => ['상의', '아우터', '원피스'].includes(p.c) && o.byPart['어깨'] && o.byPart['어깨'].v === 'tight' },
+  { id: 'knit', t: '정사이즈로 나오는\n니트 추천', color: 'blue', test: p => /니트|가디건/.test(p.sc) && (revByProd[p.id] || []).length >= 5 && (revByProd[p.id] || []).filter(r => r.op === '정사이즈').length / revByProd[p.id].length >= .6 }
 ];
 let collKey = '', collMap = {};
 function collections() {

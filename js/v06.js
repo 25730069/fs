@@ -1,5 +1,6 @@
 /* ===== 0.6: 새 홈 · 폴더(내 옷장 플레이리스트) · 옷 추가 3단계 · 마이 · 효과 ===== */
 const FCOL = ['y', 'b', 'g', 'n', 'p', 'l', 'o'];
+
 const OVL = { 작음: '작아요', 정핏: '맞아요', 여유: '커요' }, OVW = { 작음: 600, 정핏: 800, 여유: 600 };
 const U6 = t => `<u>${t}</u>`;
 const plb = (t, cls = '') => `<span class="pl ${cls}">${t}</span>`;
@@ -7,6 +8,7 @@ const swHTML = (on, act) => `<button class="sw ${on ? 'on' : ''}" role="switch" 
 
 /* ---------- 데모 데이터: 내 폴더 · 다른 사람의 폴더 ---------- */
 function seedV06() {
+  return;   // 가상 옷장·폴더는 만들지 않아요 (직접 추가한 것만 보여요)
   if (S.v06 || !S.body) return;
   S.v06 = true; S.folders = S.folders || [];
   if (S.closet.length) return;
@@ -52,29 +54,34 @@ V.home = () => {
 /* ---------- 다른 사람의 폴더 ---------- */
 const FCM_POOL = ['저도 이 후드 M 입는데 정말 딱이에요', '두 번째 옷 길이는 어때요?', '키 비슷해서 큰 참고가 됐어요 :)', '허리 쪽은 한 치수 크게 가야 할까요?', '폴더 이렇게 모아주셔서 고마워요', '세탁 후에 줄어들지 않았나요?'];
 let FC = '';
-const fcmOf = f => { const n = hash(f.id + 'c') % 5, out = []; for (let i = 0; i < n; i++) { const h = hash(f.id + 'c' + i); out.push({ id: f.id + '-c' + i, name: nickOfU(f.id + 'c' + i), h: 152 + h % 28, w: 42 + (h >> 3) % 24, text: FCM_POOL[(h + i) % FCM_POOL.length], date: '2026.11.0' + (1 + h % 8) }); } return [...out, ...((S.fcm || {})[f.id] || [])]; };
+const fcmOf = f => { const n = hash(f.id + 'c') % 5, out = []; for (let i = 0; i < n; i++) { const h = hash(f.id + 'c' + i); out.push({ id: f.id + '-c' + i, name: nickOfU(f.id + 'c' + i), h: 152 + h % 28, w: 42 + (h >> 3) % 24, text: FCM_POOL[(h + i) % FCM_POOL.length], date: '2026.11.0' + (1 + h % 8) }); } const rp = []; out.forEach((x, i) => { if (hash(f.id + 'r' + i) % 2 === 0) rp.push({ id: x.id + '-r', parent: x.id, to: x.name, name: f.nick, owner: true, text: OWNER_RP[hash(x.id) % OWNER_RP.length], date: x.date }); }); return [...out, ...rp, ...((S.fcm || {})[f.id] || [])]; };
+const OWNER_RP = ['도움이 되셨다니 다행이에요 :)', '저는 평소 이 사이즈로 입어요. 참고해 보세요!', '네, 제가 입어보니 그랬어요.'];
+let FCT = null;
+ACT.fcTo = t => { FCT = { f: t.dataset.f, parent: t.dataset.p, to: t.dataset.n }; reRender(); setTimeout(() => { const e = document.querySelector('[data-i=fcm]'); if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.focus(); } }, 30); };
+ACT.fcToX = () => { FCT = null; reRender(); };
+const fcItem = (x, f) => `<div class="fcr6 ${x.parent ? 'sub6' : ''}"><span class="avatar sm">이미지</span><div class="grow"><div class="row" style="gap:6px;flex-wrap:wrap"><b class="sm">${esc(x.name)}</b>${x.owner ? '<span class="pill">폴더 주인</span>' : ''}${x.mine ? '<span class="pill dark">나</span>' : ''}${x.h ? `<span class="xs mute">${x.h} · ${x.w}kg</span>` : ''}<span class="xs mute">${x.date}</span></div><p class="sm" style="margin:2px 0 0;white-space:pre-wrap">${x.to ? `<b class="xs mute">@${esc(x.to)}</b> ` : ''}${esc(x.text)}</p><div class="row" style="gap:14px"><button class="link xs" data-a="fcTo" data-f="${f.id}" data-p="${x.parent || x.id}" data-n="${esc(x.name)}">답글</button>${x.mine ? `<button class="link xs" data-a="fcDel" data-f="${f.id}" data-v="${x.id}">삭제</button>` : ''}</div></div></div>`;
+const fcThreads = (cm, f) => cm.filter(x => !x.parent).map(r => fcItem(r, f) + cm.filter(y => y.parent === r.id).map(y => fcItem(y, f)).join('')).join('');
 INP.fcm = t => { FC = t.value; };
 ACT.fcSend = t => {
   if (!S.loggedIn) { goLoginSheet(); return; }
   const text = FC.trim(); if (!text) { toast('댓글 내용을 입력해 주세요'); return; }
-  const b = S.profile.showBody ? S.body : null; (S.fcm ||= {}); (S.fcm[t.dataset.v] ||= []).push({ id: 'FC' + Date.now(), name: S.profile.nick, h: b && b.h, w: b && b.w, text, date: today(), mine: true });
-  FC = ''; save(); toast('댓글을 남겼어요'); reRender();
+  const b = S.profile.showBody ? S.body : null, tg = FCT && FCT.f === t.dataset.v ? FCT : null; (S.fcm ||= {}); (S.fcm[t.dataset.v] ||= []).push({ id: 'FC' + Date.now(), name: S.profile.nick, h: b && b.h, w: b && b.w, text, date: today(), mine: true, ...(tg ? { parent: tg.parent, to: tg.to } : {}) });
+  FC = ''; FCT = null; save(); toast(tg ? '답글을 남겼어요' : '댓글을 남겼어요'); reRender();
 };
-ACT.fcDel = t => { const a = (S.fcm || {})[t.dataset.f]; if (a) S.fcm[t.dataset.f] = a.filter(x => x.id !== t.dataset.v); save(); reRender(); };
-const whoRow = (u, nick, h, w) => { const b = S.body, d = b ? `나보다 ${sgn(h - b.h)}cm · ${sgn(w - b.w)}kg` : ''; return `<button class="who6" data-a="openUser" data-v="${esc(u)}"><span class="avatar sm">이미지</span><span class="grow" style="min-width:0;text-align:left"><b>${esc(nick)}</b><small>${h}cm · ${w}kg${d ? ' · ' + d : ''}</small></span><span class="rvgo6">프로필 ›</span></button>`; };
+ACT.fcDel = t => { const a = (S.fcm || {})[t.dataset.f]; if (a) S.fcm[t.dataset.f] = a.filter(x => x.id !== t.dataset.v && x.parent !== t.dataset.v); save(); reRender(); };
+const whoRow = (u, nick, h, w) => { const d = ''; return `<button class="who6" data-a="openUser" data-v="${esc(u)}"><span class="avatar sm">이미지</span><span class="grow" style="min-width:0;text-align:left"><b>${esc(nick)}</b><small>${h}cm · ${w}kg${d ? ' · ' + d : ''}</small></span><span class="rvgo6">프로필 ›</span></button>`; };
 V.folder = p => {
   const f = otherFolders().find(x => x.id === p.id); if (!f) return `${topbar('폴더')}${emptyHTML()}`;
   const b = S.body, dh = b ? f.h - b.h : null, dw = b ? f.w - b.w : null, sv = S.likes.folder || (S.likes.folder = []), on = sv.includes(f.id), cm = fcmOf(f), c = fitCnt(f);
   return `${topbar('폴더')}
-  <div class="fh c-${f.color}"><h1 class="disp" style="margin-top:0">${br(f.name.replace(/(.{7,}?) /, '$1\n'))}</h1>${f.desc ? `<p>${esc(f.desc)}</p>` : ''}
+  <div class="fh c-${f.color}"><h1 class="disp" style="margin-top:0">${br(f.name.replace(/(.{7,}?) /, '$1\n'))}</h1>
   <div class="pls"><span class="pl">♥ ${f.likes + (on ? 1 : 0)}</span><span class="pl">댓글 ${cm.length}</span><span style="flex:1"></span><button class="cbtn lt hb6 ${on ? 'on' : ''}" data-a="fSave" data-v="${f.id}" aria-label="${on ? '저장 취소' : '저장'}">${ico('heart', 'ico')}</button></div></div>
-  ${whoRow(f.u, f.nick, f.h, f.w)}
-  ${b ? `<div class="fcmp"><div><small>나와 비교</small><b>키 ${sgn(dh)} · 몸무게 ${sgn(dw)}</b></div><span>${c && c.m ? `나에게 맞는 옷 ${c.n}/${c.m}` : (Math.abs(dh) <= 6 && Math.abs(dw) <= 7 ? '비슷한 체형' : '체형 차이')}</span></div>` : ''}
+  ${FD_PHOTO[f.id] ? `<div class="fph7"><img src="${FD_PHOTO[f.id]}" alt="${esc(f.nick)}님의 착용 사진" onerror="this.parentNode.remove()"></div>` : ''}${whoRow(f.u, f.nick, f.h, f.w)}
   <div class="sec"><div class="sec-h"><h3>옷 ${f.rows.length}</h3></div></div>
   ${f.rows.map(r => { const o = b ? productOutcome(r.p, b) : null; return `<button class="frw" data-a="openProduct" data-v="${r.p.id}"><span class="ph" style="width:78px;height:98px;flex:none;border-radius:14px"><span>이미지</span>${pimg(r.p.id)}</span><span class="grow" style="min-width:0"><span class="bn6" style="display:block">${esc(brandById[r.p.b].n)}</span><span style="display:block;font-size:14.5px">${esc(r.p.n)}</span><span class="sm mute" style="display:block;margin-top:6px">${esc(f.nick)} <b style="color:var(--ink)">${esc(r.sz)}</b> · ${esc(r.op)}</span>${o ? `<span class="pl sm2 ${vdCls(o)}">나는 ${vdTxt(o)}</span>` : ''}</span></button>`; }).join('')}
   <div class="sec"><div class="sec-h"><h3>댓글 ${cm.length}</h3></div></div>
-  <div class="fcm6">${cm.map(x => `<div class="fcr6"><span class="avatar sm">이미지</span><div class="grow"><div class="row" style="gap:6px;flex-wrap:wrap"><b class="sm">${esc(x.name)}</b>${x.mine ? '<span class="pill dark">나</span>' : ''}${x.h ? `<span class="xs mute">${x.h} · ${x.w}kg</span>` : ''}<span class="xs mute">${x.date}</span></div><p class="sm" style="margin:2px 0 0;white-space:pre-wrap">${esc(x.text)}</p>${x.mine ? `<button class="link xs" data-a="fcDel" data-f="${f.id}" data-v="${x.id}">삭제</button>` : ''}</div></div>`).join('') || '<div class="sm mute" style="padding:6px 0 10px">첫 댓글을 남겨보세요</div>'}
-  ${S.loggedIn ? `<div class="rpbox"><textarea class="inp" rows="2" maxlength="200" data-i="fcm" placeholder="궁금한 점이나 도움 된 점을 남겨요">${esc(FC)}</textarea><button class="btn pri s" data-a="fcSend" data-v="${f.id}">등록</button></div>` : `<div class="card fill row between" style="padding:12px 14px"><span class="sm">로그인 후 댓글을 남길 수 있어요</span><button class="btn s pri" data-a="goLogin">로그인</button></div>`}</div>
+  <div class="fcm6">${fcThreads(cm, f) || '<div class="sm mute" style="padding:6px 0 10px">첫 댓글을 남겨보세요</div>'}
+  ${S.loggedIn ? `${FCT && FCT.f === f.id ? `<div class="rpto"><span class="sm"><b>@${esc(FCT.to)}</b>님에게 답글</span><button class="link xs" data-a="fcToX">취소</button></div>` : ''}<div class="rpbox"><textarea class="inp" rows="2" maxlength="200" data-i="fcm" placeholder="${FCT && FCT.f === f.id ? '답글을 남겨요' : '궁금한 점이나 도움 된 점을 남겨요'}">${esc(FC)}</textarea><button class="btn pri s" data-a="fcSend" data-v="${f.id}">등록</button></div>` : `<div class="card fill row between" style="padding:12px 14px"><span class="sm">로그인 후 댓글을 남길 수 있어요</span><button class="btn s pri" data-a="goLogin">로그인</button></div>`}</div>
   <div class="sec"><div class="sec-h"><h3>비슷한 체형의 다른 폴더</h3></div></div><div class="frow">${folderFor().filter(x => x.id !== f.id).slice(0, 5).map(fcard).join('')}</div><div style="height:28px"></div>`;
 };
 ACT.openUser = t => { UP = { tab: 'folder' }; go('user', { u: t.dataset.v }); };
@@ -155,10 +162,21 @@ ACT.mfRm = t => { const f = S.folders.find(x => x.id === t.dataset.f); f.items =
 ACT.mfDel = t => sheet(`<h3>이 폴더를 삭제할까요?</h3><p class="sub">폴더만 삭제되고 옷은 내 옷장에 남아요.</p><div class="row mt16"><button class="btn flat grow" data-a="sheetClose">취소</button><button class="btn pri grow" data-a="mfDelDo" data-v="${t.dataset.v}">삭제</button></div>`, true);
 ACT.mfDelDo = t => { S.folders = S.folders.filter(x => x.id !== t.dataset.v); save(); closeSheet(); MFM = ''; back(); };
 
+/* ---------- 사진 첨부 (옷 추가·수정 공용, 후기에도 보여요) ---------- */
+const phList = () => { const t = stack.at(-1); return t && t.v === 'closetAdd' && !t.p.id && !t.p.full ? CA.photos : FM && FM.photos; };
+const phBox = list => { const n = (list || []).length; return `<div class="field ph6box"><label class="f">사진 <span class="mute xs b">(선택 · ${n}/${MAXPH}장 · 후기에도 함께 보여요)</span></label><div class="pslots">${(list || []).map(p => `<div class="slot has"><img src="${p.src}" alt="착용 사진"><button class="x" data-a="phDel6" data-v="${p.id}" aria-label="사진 삭제">✕</button></div>`).join('')}${n < MAXPH ? `<label class="slot" for="ph6in">${ico('camera', 'ico')}<span>사진 추가</span></label>` : ''}</div><input id="ph6in" type="file" accept="image/*" multiple hidden data-c="phUp6"></div>`; };
+CHG.phUp6 = async t => {
+  const L = phList(); if (!L) return; const fs = [...t.files].slice(0, MAXPH - L.length);
+  for (const f of fs) { const d = await readP(f); if (!d) continue; L.push({ id: addPhoto('착용샷', d), src: d }); }
+  if (t.files.length > fs.length) toast(`사진은 최대 ${MAXPH}장까지 넣을 수 있어요`);
+  t.value = ''; save(); const sc = $('#view').scrollTop; reRender(); $('#view').scrollTop = sc;
+};
+ACT.phDel6 = t => { const L = phList(); if (!L) return; const i = L.findIndex(x => x.id === t.dataset.v); if (i >= 0) { delPhoto(L[i].id); L.splice(i, 1); } const sc = $('#view').scrollTop; reRender(); $('#view').scrollTop = sc; };
+
 /* ---------- 옷 추가: 어떤 옷 → 산 사이즈 → 입어보니 ---------- */
-let CA = { q: '', pid: null, size: '', fit: '맞아요', pub: true, folder: '' };
+let CA = { q: '', pid: null, size: '', fit: '맞아요', pub: true, folder: '', photos: [] };
 const caRes = () => { const q = CA.q.trim(); if (!q) return ''; const hits = PR.filter(p => findIn(p.n, q) || findIn(brandById[p.b].n, q)).slice(0, 6); return hits.length ? `<div class="list" style="margin:8px 0 0">${hits.map(p => `<button class="li" data-a="caPick" data-v="${p.id}" style="padding:10px 4px"><span class="ph" style="width:44px;height:54px;flex:none;border-radius:10px"><span>이미지</span>${pimg(p.id)}</span><span class="grow"><span class="bn6" style="display:block">${esc(brandById[p.b].n)}</span><span style="font-size:14.5px">${esc(p.n)}</span></span></button>`).join('')}</div>` : `<p class="sm mute" style="margin:10px 4px">찾는 옷이 없어요</p>`; };
-ACT.closetNew = () => { CA = { q: '', pid: null, size: '', fit: '맞아요', pub: true, folder: '' }; go('closetAdd', {}); };
+ACT.closetNew = () => { CA = { q: '', pid: null, size: '', fit: '맞아요', pub: true, folder: '', photos: [] }; go('closetAdd', {}); };
 const _closetAddFull = V.closetAdd;
 const qh = (n, t) => `<div class="qh"><small>${n} / 3</small><h2>${t}</h2></div>`;
 V.closetAdd = p => {
@@ -170,6 +188,7 @@ V.closetAdd = p => {
   ${pr ? `<div class="cpick"><span class="ph" style="width:52px;height:64px;flex:none;border-radius:12px"><span>이미지</span>${pimg(pr.id)}</span><span class="grow"><span class="bn6" style="display:block">${esc(brandById[pr.b].n)}</span><span style="font-size:15px">${esc(pr.n)}</span></span><button class="ib" data-a="caClear" aria-label="다시 고르기">${ico('close')}</button></div>` : `<button class="link xs" data-a="caFree" style="margin:12px 4px 0;display:block">찾는 옷이 없나요? 직접 입력</button>`}</div>
   ${pr ? `${qh(2, '몇 사이즈 샀어요?')}<div class="szs">${pr.sz.map(s => `<button class="${CA.size === s ? 'on' : ''}" data-a="caSize" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
   ${qh(3, '입어보니')}<div class="fits">${['작아요', '맞아요', '커요'].map(f => `<button class="fit ${CA.fit === f ? 'on' : ''}" data-a="caFit" data-v="${f}"><span>${f}</span><i></i></button>`).join('')}</div>
+  ${phBox(CA.photos)}
   <div class="opts"><button class="opt" data-a="caFolder"><span>폴더에 넣기</span><span class="mute sm">${fd ? esc(fd.name) : '선택 안 함'} ${ico('chev', 'ico')}</span></button><div class="opt"><span>후기로 공개<small>${S.body ? S.body.h + ' · ' + S.body.w + '와 함께 보여요' : ''}</small></span>${swHTML(CA.pub, 'caPub')}</div></div>` : ''}
   <div style="height:90px"></div><div class="dock"><button class="btn pri full" data-a="caSave" ${pr && CA.size ? '' : 'disabled'}>저장</button></div>`;
 };
@@ -184,7 +203,7 @@ ACT.caFolder = () => sheet(`<h3>폴더에 넣기</h3><div class="list" style="ma
 ACT.caFolderSet = t => { CA.folder = t.dataset.v; closeSheet(); reRender(); };
 ACT.caSave = () => {
   const p = prodById[CA.pid]; if (!p || !CA.size) return;
-  const item = { ...newFB(p.c), brandId: p.b, brand: brandById[p.b].n, productId: p.id, name: p.n, color: (p.col && p.col[0]) || '기타', size: CA.size, overall: { 작아요: '작음', 맞아요: '정핏', 커요: '여유' }[CA.fit], pub: CA.pub, id: 'C' + Date.now(), date: today() };
+  const item = { ...newFB(p.c), brandId: p.b, brand: brandById[p.b].n, productId: p.id, name: p.n, color: (p.col && p.col[0]) || '기타', size: CA.size, overall: { 작아요: '작음', 맞아요: '정핏', 커요: '여유' }[CA.fit], pub: CA.pub, photos: CA.photos.map(x => ({ ...x })), id: 'C' + Date.now(), date: today() };
   S.closet.unshift(item); const f = (S.folders || []).find(x => x.id === CA.folder); if (f) f.items.push(item.id);
   save(); toast('옷장에 담았어요'); back();
 };
@@ -198,7 +217,7 @@ V.my = () => {
   return `<div class="hero6"><small>마이</small><h1 class="disp">안녕하세요,<br>${U6(esc(S.profile.nick))}님</h1></div>
   <button class="pfrow" data-a="goProfile">${avatar(48)}<span class="grow"><b>${esc(S.profile.nick)}</b><span class="xs mute" style="display:block">@${esc(S.profile.uid)}</span></span><span class="cbtn lt">${ico('chev', 'ico')}</span></button>
   ${S.loggedIn ? '' : `<div class="pad" style="padding-bottom:0"><button class="btn pri full" data-a="goLogin">로그인</button></div>`}
-  <button class="body6" data-a="goMyfit"><span class="row between"><span class="pl sm2 dk">내 몸</span><b class="sm">수정</b></span>${b ? `<span class="bigno"><span class="cnt" data-n="${b.h}">${b.h}</span><i>cm</i> <span class="cnt" data-n="${b.w}">${b.w}</span><i>kg</i></span><span class="sm" style="display:block;margin-top:8px">${esc(b.pref || '기본 핏')}</span>` : `<span class="disp" style="display:block;margin-top:18px;font-size:28px">키와 몸무게를<br>입력해 주세요</span>`}</button>
+  <button class="body6" data-a="goMyfit"><span class="row between"><span class="pl sm2 dk">마이핏</span><b class="sm">수정</b></span>${b ? `<span class="bigno"><span class="cnt" data-n="${b.h}">${b.h}</span><i>cm</i> <span class="cnt" data-n="${b.w}">${b.w}</span><i>kg</i></span><span class="sm" style="display:block;margin-top:8px">${esc(b.pref || '기본 핏')}</span>` : `<span class="disp" style="display:block;margin-top:18px;font-size:28px">키와 몸무게를<br>입력해 주세요</span>`}</button>
   <div class="mlist">${mrow6('goMine', '내 후기', nr ? nr + '개 ' : '')}${mrow6('goLikes', '찜')}${mrow6('goRecent', '최근 본 상품')}${mrow6('goSettings', '설정')}</div><div style="height:24px"></div>`;
 };
 ACT.goMine = () => go('mine'); ACT.goSettings = () => go('settings');
@@ -206,7 +225,7 @@ V.mine = () => {
   const rv = S.closet.filter(c => c.pub).sort((x, y) => (y.date || '').localeCompare(x.date || ''));
   const fitC = { 작음: 'tight', 정핏: 'ok', 여유: 'loose' };
   return `${topbar('내 후기')}<div class="hero6" style="padding-top:6px"><h1 class="disp">${U6(`<span class="cnt" data-n="${rv.length}">${rv.length}</span>개`)}의<br>후기</h1></div>
-  ${rv.length ? rv.map(c => { const pr = prodById[c.productId]; return `<button class="mrv6" data-a="${pr ? 'openProduct' : 'closetEdit'}" data-v="${pr ? pr.id : c.id}"><span class="ph" style="width:56px;height:66px;flex:none;border-radius:12px"><span>이미지</span>${pr ? pimg(pr.id) : ''}</span><span class="grow" style="min-width:0"><span class="row between" style="align-items:flex-start"><span><span class="bn6" style="display:block">${esc(c.brand || '')}</span><span style="font-size:14.5px;display:block">${esc(c.name || '')}</span></span><span class="xs mute">${esc((c.date || '').slice(5))}</span></span><span class="row" style="gap:6px;margin-top:7px"><span class="pl">${esc(c.size)} 구매</span><span class="pl mv-${fitC[c.overall] || 'ok'}">${OVL[c.overall] || ''}</span></span>${c.memo ? `<span class="mmemo6">${esc(c.memo)}</span>` : ''}</span></button>`; }).join('') : '<div class="empty"><b class="en">공개한 후기가 없어요</b><span class="sm">내 옷장에서 옷을 후기로 공개하면 여기에 모여요</span></div>'}<div style="height:24px"></div>`;
+  ${rv.length ? rv.map(c => { const pr = prodById[c.productId]; return `<button class="mrv6" data-a="openMyReview" data-v="${c.id}"><span class="ph" style="width:56px;height:66px;flex:none;border-radius:12px"><span>이미지</span>${pr ? pimg(pr.id) : ''}</span><span class="grow" style="min-width:0"><span class="row between" style="align-items:flex-start"><span><span class="bn6" style="display:block">${esc(c.brand || '')}</span><span style="font-size:14.5px;display:block">${esc(c.name || '')}</span></span><span class="xs mute">${esc((c.date || '').slice(5))}</span></span><span class="row" style="gap:6px;margin-top:7px"><span class="pl">${esc(c.size)} 구매</span><span class="pl mv-${fitC[c.overall] || 'ok'}">${OVL[c.overall] || ''}</span></span>${c.memo ? `<span class="mmemo6">${esc(c.memo)}</span>` : ''}</span></button>`; }).join('') : '<div class="empty"><b class="en">공개한 후기가 없어요</b><span class="sm">내 옷장에서 옷을 후기로 공개하면 여기에 모여요</span></div>'}<div style="height:24px"></div>`;
 };
 V.settings = () => `${topbar('설정')}<div class="mlist" style="margin-top:8px">${mrow6('goMyfit', '내 신체 치수')}${mrow6('goNset', '알림 설정')}${mrow6('goPw', '비밀번호 변경')}${mrow6('goPrivacy', '개인정보 관리')}${mrow6('goInq', '문의 내역')}${S.loggedIn ? mrow6('logout', '로그아웃') : ''}</div>`;
 
@@ -447,13 +466,13 @@ document.addEventListener('mousedown', e => { if (e.target.closest('#rxdd, .fmsg
 /* ---------- 옷 직접 입력 · 수정 (옷 정보 / 착용감 두 카드 · 브랜드 없이도 저장 가능) ---------- */
 let FM = null, FMO = null;
 const FMS = new WeakMap(); // 폼을 처음 열었을 때의 값 — 바뀐 게 없으면 뒤로가기에서 확인창 없이 바로 나가요
-const newFM = () => ({ cat: '상의', brand: '', name: '', size: '', color: '', fit: '맞아요', parts: {}, pub: true, folder: '', memo: '', id: null });
+const newFM = () => ({ photos: [], cat: '상의', brand: '', name: '', size: '', color: '', fit: '맞아요', parts: {}, pub: true, folder: '', memo: '', id: null });
 const matchProd = () => FM && FM.brand.trim() && FM.name.trim() ? PR.find(p => brandById[p.b].n === FM.brand.trim() && p.n === FM.name.trim()) : null;
 const PARTV = p => p === '총장' ? ['짧은 편', '적당', '긴 편'] : ['타이트', '적당', '여유'];
 const MEMO_TAGS = { 상의: ['소매가 짧아요', '어깨가 좁아요', '가슴이 답답해요', '기장이 짧아요', '기장이 길어요', '한 치수 크게 살 걸', '늘어나는 소재', '두께감 있어요'], 아우터: ['소매가 짧아요', '어깨가 좁아요', '안에 두껍게 못 입어요', '기장이 짧아요', '한 치수 크게 살 걸', '무거워요'], 하의: ['허리가 남아요', '허리가 끼어요', '허벅지가 끼어요', '기장이 길어요', '기장이 짧아요', '신축성 좋아요', '한 치수 크게 살 걸'], 원피스: ['가슴이 답답해요', '허리가 남아요', '어깨가 좁아요', '기장이 짧아요', '기장이 길어요', '한 치수 크게 살 걸'] };
 const swatchGrid = (cur, act, list = COLOR_ORD) => `<div class="swatches">${list.map(c => `<button class="swb ${cur === c ? 'on' : ''}" data-a="${act}" data-v="${esc(c)}" aria-label="${esc(c)}" aria-pressed="${cur === c}"><i class="swc ${['화이트', '아이보리'].includes(c) ? 'lt' : ''}" style="background:${COLOR_HEX[c]}">${cur === c ? '✓' : ''}</i>${c}</button>`).join('')}</div>`;
 ACT.caFree = () => { FM = newFM(); go('closetAdd', { full: 1 }); };
-ACT.closetEdit = t => { const c = S.closet.find(x => x.id === t.dataset.v); FM = { cat: c.cat, brand: c.brand || '', name: c.name || '', size: c.size || '', color: c.color && c.color !== '기타' ? c.color : '', fit: OVL[c.overall] || '맞아요', parts: { ...(c.parts || {}) }, pub: !!c.pub, folder: ((S.folders || []).find(f => f.items.includes(c.id)) || {}).id || '', memo: c.memo || '', id: c.id }; go('closetAdd', { id: c.id }); };
+ACT.closetEdit = t => { const c = S.closet.find(x => x.id === t.dataset.v); FM = { photos: (c.photos || []).map(x => ({ ...x })), cat: c.cat, brand: c.brand || '', name: c.name || '', size: c.size || '', color: c.color && c.color !== '기타' ? c.color : '', fit: OVL[c.overall] || '맞아요', parts: { ...(c.parts || {}) }, pub: !!c.pub, folder: ((S.folders || []).find(f => f.items.includes(c.id)) || {}).id || '', memo: c.memo || '', id: c.id }; go('closetAdd', { id: c.id }); };
 function fmDD(k) {
   const q = (k === 'brand' ? FM.brand : FM.name).trim(); let rows = [];
   if (k === 'brand') rows = BR.filter(b => !q || findIn(b.n, q)).slice(0, 6).map(b => ({ v: b.n, l: b.n, s: '상품 ' + brandStat(b.id).n }));
@@ -477,6 +496,7 @@ function manualForm(p) {
    <div class="field"><label class="f">입어보니</label><div class="fits" style="padding:0">${['작아요', '맞아요', '커요'].map(f => `<button class="fit ${FM.fit === f ? 'on' : ''}" data-a="fmFit" data-v="${f}"><span>${f}</span><i></i></button>`).join('')}</div></div>
    <div class="field"><label class="f">부위별 <span class="mute xs b">(선택)</span></label>${(PARTS[FM.cat] || []).map(pt => `<div class="pt6"><span>${pt}</span><div>${PARTV(pt).map(v => `<button class="${FM.parts[pt] === v ? 'on' : ''}" data-a="fmPart" data-p="${pt}" data-v="${v}">${v}</button>`).join('')}</div></div>`).join('')}</div>
    <div class="field" style="margin-bottom:0"><label class="f" for="fm-m">메모 <span class="mute xs b">(선택)</span></label><div class="chips scroll" style="padding:0 0 8px">${tags.map(t => `<button class="chip ${FM.memo.includes(t) ? 'on' : ''}" data-a="fmTag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div><textarea id="fm-m" class="inp rnd ta6" rows="4" maxlength="300" data-i="fm" data-k="memo" placeholder="입어본 느낌을 자유롭게 적어 주세요">${esc(FM.memo)}</textarea><div class="xs mute" style="text-align:right;margin-top:4px"><span id="fm-mc">${FM.memo.length}</span>/300</div></div></div>
+  ${phBox(FM.photos || (FM.photos = []))}
   <div class="opts"><button class="opt" data-a="fmFolder"><span>폴더에 넣기</span><span class="mute sm">${fd ? esc(fd.name) : '선택 안 함'} ${ico('chev', 'ico')}</span></button>${mp ? `<div class="opt"><span>후기로 공개<small>${S.body ? S.body.h + ' · ' + S.body.w + '와 함께 보여요' : ''}</small></span>${swHTML(FM.pub, 'fmPub')}</div>` : `<div class="opt"><small style="margin:0">상품 목록에 있는 옷은 후기로 공개할 수 있어요</small></div>`}</div>
   ${FM.id ? `<div class="pad"><button class="link" data-a="cDel" data-v="${FM.id}">이 옷 삭제</button></div>` : ''}</div><div style="height:110px"></div><div class="dock"><button class="btn pri full" data-a="fmSave">저장</button></div>`;
 }
@@ -500,7 +520,7 @@ ACT.fmSave = () => {
   if (!FM.brand.trim() && !FM.name.trim()) { toast('브랜드나 상품명을 하나는 입력해 주세요'); return; }
   if (!FM.size.trim()) { toast('산 사이즈를 골라 주세요'); return; }
   const mp = matchProd(), old = FM.id && S.closet.find(c => c.id === FM.id);
-  const item = { ...(old || newFB(FM.cat)), cat: FM.cat, brand: FM.brand.trim(), brandId: mp ? mp.b : null, name: FM.name.trim(), productId: mp ? mp.id : null, color: FM.color || '기타', size: FM.size.trim(), overall: { 작아요: '작음', 맞아요: '정핏', 커요: '여유' }[FM.fit], parts: { ...FM.parts }, pub: !!(mp && FM.pub), memo: FM.memo.trim(), id: FM.id || 'C' + Date.now(), date: old ? old.date : today() };
+  const item = { ...(old || newFB(FM.cat)), cat: FM.cat, brand: FM.brand.trim(), brandId: mp ? mp.b : null, name: FM.name.trim(), productId: mp ? mp.id : null, color: FM.color || '기타', size: FM.size.trim(), overall: { 작아요: '작음', 맞아요: '정핏', 커요: '여유' }[FM.fit], parts: { ...FM.parts }, photos: (FM.photos || []).map(x => ({ ...x })), pub: !!(mp && FM.pub), memo: FM.memo.trim(), id: FM.id || 'C' + Date.now(), date: old ? old.date : today() };
   if (old) S.closet = S.closet.map(c => c.id === item.id ? item : c); else S.closet.unshift(item);
   (S.folders || []).forEach(f => { f.items = f.items.filter(x => x !== item.id); }); const f = (S.folders || []).find(x => x.id === FM.folder); if (f) f.items.push(item.id);
   save(); toast('저장했어요'); FM = null; back();
@@ -696,7 +716,7 @@ enter();
 const _ens = ensureNotifs;
 ensureNotifs = function () {
   if (!S.loggedIn) { if (!S.notifs) S.notifs = []; return; }
-  if (!S.nseed6) { S.nseed6 = 1; S.notifs = []; if (S.closet.some(c => c.pub)) { S.notifs = null; _ens(); } save(); }
+  if (!S.nseed6) { S.nseed6 = 1; S.notifs = []; save(); }
   if (!S.notifs) S.notifs = [];
 };
 const nfEmpty = (title, sub, btn) => `${topbar('')}<div class="row between" style="padding:2px 20px 0"><h1 class="disp" style="margin:0;font-size:32px">알림</h1></div><div class="nem6"><i class="nem6i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg></i><b>${title}</b><span>${sub}</span>${btn}</div>`;
@@ -726,13 +746,16 @@ authDone = function () {
   const next = AU.next; AU.next = null;
   _authDone();
   if (S.loggedIn && next === 'profile') setTimeout(() => ACT.goProfile(), 0);
-  else if (!S.loggedIn && stack.at(-1).v === 'profile') back();     // "로그인 없이 둘러볼게요"
+  else if (!S.loggedIn && ['profile', 'records'].includes(stack.at(-1).v)) back();     // "로그인 없이 둘러볼게요"
 };
 
 /* ---------- 로그인 · 회원가입 화면 (입력칸 바로 아래 오류 안내 · 비밀번호 표시 · 조건 체크 · Enter로 제출) ---------- */
-const AUID = { name: 'au-n', email: 'au-e', pw: 'au-p', pw2: 'au-p2' };
+const AUID = { uid: 'au-u', name: 'au-n', email: 'au-e', pw: 'au-p', pw2: 'au-p2' };
+const TAKEN_UIDS = ['admin', 'fitsense', 'test', 'user', 'guest', 'master', 'root', 'support', 'demo', 'sizeking', 'minji', 'hana123', 'jiwoo', 'seoyun', 'dohyun'];   /* 데모용: 이미 쓰는 아이디. Supabase를 연결하면 DB에서 중복을 확인해요 */
+const UID_RE = /^[a-z][a-z0-9_]{3,15}$/, UID_MSG = '아이디는 영문 소문자로 시작하는 4~16자(영문·숫자·_)예요';
+const uidTaken = u => TAKEN_UIDS.includes(u) || (S.account && S.account.uid === u);
 const AUE = k => (AU.err && AU.err[k]) ? `<div class="ferr6" role="alert">${esc(AU.err[k])}</div>` : '';
-const authF = (k, label, type, ph, o = {}) => `<div class="field"><label class="f" for="${AUID[k]}">${label}</label><div class="pw6"><input id="${AUID[k]}" class="inp ${AU.err && AU.err[k] ? 'bad6' : ''}" type="${o.tog && AU.show ? 'text' : type}" data-i="au" data-k="${k}" value="${esc(AU[k])}" placeholder="${ph}" autocomplete="${o.ac || 'off'}" ${o.extra || ''}>${o.tog ? `<button type="button" class="pwt6" data-a="auShow" aria-label="비밀번호 ${AU.show ? '숨기기' : '표시'}">${AU.show ? '숨기기' : '표시'}</button>` : ''}</div>${AUE(k)}</div>`;
+const authF = (k, label, type, ph, o = {}) => `<div class="field"><label class="f" for="${AUID[k]}">${label}</label><div class="pw6"><input id="${AUID[k]}" class="inp ${AU.err && AU.err[k] ? 'bad6' : ''}" type="${o.tog && AU.show ? 'text' : type}" data-i="au" data-k="${k}" value="${esc(AU[k])}" placeholder="${ph}" autocomplete="${o.ac || 'off'}" ${o.extra || ''}>${o.tog ? `<button type="button" class="pwt6" data-a="auShow" data-k="${k}" aria-label="${label} ${AU.show ? '숨기기' : '보기'}">${ico(AU.show ? 'eye' : 'eyeOff', 'ico')}</button>` : ''}${o.chk ? `<button type="button" class="pwt6 chk6" data-a="auChk">중복 확인</button>` : ''}</div>${AUE(k)}${k === 'uid' && AU.idChk && AU.idChk === AU.uid ? '<div class="fok6">사용할 수 있는 아이디예요</div>' : ''}</div>`;
 const PWR = p => [['8자 이상', p.length >= 8], ['영문 포함', /[A-Za-z]/.test(p)], ['특수문자 포함', /[^A-Za-z0-9\s]/.test(p)]];
 const pwRulesHTML = p => `<div class="pwr6" id="pwr6">${PWR(p).map(([l, ok]) => `<span class="${ok ? 'on' : ''}">${ok ? '✓' : '·'} ${l}</span>`).join('')}</div>`;
 V.auth = () => {
@@ -743,11 +766,12 @@ V.auth = () => {
   <p class="sub">${su ? '내 몸에 맞는 사이즈를 찾고, 같은 체형의 후기를 만나보세요.' : '로그인하면 후기·댓글을 남기고 내 정보를 이어서 볼 수 있어요.'}</p>
   <div class="mt16">${segHTML(['로그인', '회원가입'], su ? '회원가입' : '로그인', 'auMode')}</div>
   <form class="mt16" onsubmit="return false" novalidate>
+  ${su ? authF('uid', '아이디', 'text', '영문 소문자·숫자 4~16자', { chk: true, ac: 'username', extra: 'maxlength="16" autocapitalize="off" spellcheck="false"' }) : authF('uid', '아이디', 'text', '아이디 또는 이메일', { ac: 'username', extra: 'autocapitalize="off" spellcheck="false"' })}
   ${su ? authF('name', '닉네임', 'text', '2~12자', { extra: 'maxlength="12"', ac: 'nickname' }) : ''}
-  ${authF('email', '이메일', 'email', 'name@email.com', { ac: 'email', extra: 'inputmode="email"' })}
+  ${su ? authF('email', '이메일', 'email', 'name@email.com', { ac: 'email', extra: 'inputmode="email"' }) : ''}
   ${authF('pw', '비밀번호', 'password', su ? '영문·특수문자 포함 8자 이상' : '비밀번호', { tog: true, ac: su ? 'new-password' : 'current-password' })}
   ${su ? pwRulesHTML(AU.pw) : ''}
-  ${su ? authF('pw2', '비밀번호 확인', 'password', '비밀번호를 한 번 더 입력', { tog: false, ac: 'new-password' }) : ''}
+  ${su ? authF('pw2', '비밀번호 확인', 'password', '비밀번호를 한 번 더 입력', { tog: true, ac: 'new-password' }) : ''}
   ${su ? `<button type="button" class="row" role="checkbox" aria-checked="${AU.agree}" data-a="auAgree" style="background:none;border:0;padding:6px 0"><span class="cbx ${AU.agree ? 'on' : ''}">${AU.agree ? '✓' : ''}</span><span class="sm ink2">(필수) 이용약관·개인정보 처리방침에 동의해요</span></button>${AUE('agree')}` : ''}
   <button type="button" id="au-go" class="btn pri full ${su ? 'mt12' : 'mt8'}" data-a="${su ? 'doSignup' : 'doLogin'}">${su ? '가입하기' : '로그인'}</button>
   </form>
@@ -758,28 +782,36 @@ V.auth = () => {
 V.login = V.auth; V.signup = V.auth;
 ACT.goLogin = () => { closeSheet(); AU = newAU(); AU.err = {}; AU.show = false; go('login'); };
 ACT.goSignup = () => { AU = newAU(); AU.err = {}; AU.show = false; AU.mode = 'signup'; go('login'); };
-ACT.auMode = t => { const keep = AU.email, next = AU.next; AU = newAU(); AU.err = {}; AU.show = false; AU.email = keep; AU.next = next; AU.mode = t.dataset.v === '회원가입' ? 'signup' : 'login'; reRender(); };
-ACT.auShow = () => { AU.show = !AU.show; reRender(); const i = $('#au-p'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } };
+ACT.auMode = t => { const keep = AU.uid, next = AU.next; AU = newAU(); AU.err = {}; AU.show = false; AU.uid = keep; AU.next = next; AU.mode = t.dataset.v === '회원가입' ? 'signup' : 'login'; reRender(); };
+ACT.auShow = t => { AU.show = !AU.show; const k = (t && t.dataset && t.dataset.k) || 'pw'; reRender(); const i = $('#' + AUID[k]); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } };
 INP.au = t => {
-  const k = t.dataset.k; AU[k] = t.value;
+  const k = t.dataset.k;
+  if (k === 'uid' && AU.mode === 'signup') { const v = t.value.toLowerCase().replace(/[^a-z0-9_]/g, ''); if (v !== t.value) t.value = v; if (AU.idChk) { AU.idChk = ''; const o = t.closest('.field').querySelector('.fok6'); if (o) o.remove(); } }
+  AU[k] = t.value;
   if (AU.err && AU.err[k]) { delete AU.err[k]; t.classList.remove('bad6'); const e = t.closest('.field') && t.closest('.field').querySelector('.ferr6'); if (e) e.remove(); }
   if (k === 'pw') { const r = $('#pwr6'); if (r) r.outerHTML = pwRulesHTML(AU.pw); }
 };
 const authFail = errs => {
   AU.err = errs; reRender();
-  const first = ['name', 'email', 'pw', 'pw2'].find(k => errs[k]), el = first && $('#' + AUID[first]);
+  const first = ['uid', 'name', 'email', 'pw', 'pw2'].find(k => errs[k]), el = first && $('#' + AUID[first]);
   if (el) { el.focus(); el.classList.add('shk6'); setTimeout(() => el.classList.remove('shk6'), 450); }
 };
+ACT.auChk = () => {
+  const u = AU.uid.trim().toLowerCase(); AU.err = AU.err || {}; AU.idChk = '';
+  if (!u) AU.err.uid = '아이디를 입력해 주세요'; else if (!UID_RE.test(u)) AU.err.uid = UID_MSG; else if (uidTaken(u)) AU.err.uid = '이미 존재하는 아이디예요'; else { delete AU.err.uid; AU.idChk = u; }
+  reRender(); const i = $('#au-u'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+};
 ACT.doLogin = () => {
-  const e = AU.email.trim(), a = S.account, er = {};
-  if (!e) er.email = '이메일을 입력해 주세요'; else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) er.email = '이메일 형식을 확인해 주세요';
+  const id = AU.uid.trim().toLowerCase(), a = S.account, er = {};
+  if (!id) er.uid = '아이디를 입력해 주세요';
   if (!AU.pw) er.pw = '비밀번호를 입력해 주세요';
-  if (!Object.keys(er).length && (!a || a.email !== e || a.pw !== AU.pw)) er.pw = '이메일 또는 비밀번호를 확인해 주세요';
+  if (!Object.keys(er).length && (!a || !(a.uid === id || (a.email || '').toLowerCase() === id) || a.pw !== AU.pw)) er.pw = '아이디 또는 비밀번호를 확인해 주세요';
   if (Object.keys(er).length) { authFail(er); return; }
   S.loggedIn = true; save(); toast(`${a.name}님, 환영해요`); authDone();
 };
 ACT.doSignup = () => {
-  const n = AU.name.trim(), e = AU.email.trim(), er = {};
+  const u = AU.uid.trim().toLowerCase(), n = AU.name.trim(), e = AU.email.trim(), er = {};
+  if (!u) er.uid = '아이디를 입력해 주세요'; else if (!UID_RE.test(u)) er.uid = UID_MSG; else if (uidTaken(u)) er.uid = '이미 존재하는 아이디예요'; else if (AU.idChk !== u) er.uid = '아이디 중복 확인을 해 주세요';
   if (n.length < 2) er.name = '닉네임은 2자 이상 입력해 주세요';
   if (!e) er.email = '이메일을 입력해 주세요'; else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) er.email = '이메일 형식을 확인해 주세요';
   else if (S.account && S.account.email === e) er.email = '이미 가입된 이메일이에요. 로그인해 주세요';
@@ -787,7 +819,7 @@ ACT.doSignup = () => {
   if (!AU.pw2) er.pw2 = '비밀번호를 한 번 더 입력해 주세요'; else if (AU.pw !== AU.pw2) er.pw2 = '비밀번호가 서로 달라요';
   if (!AU.agree) er.agree = '필수 약관에 동의해 주세요';
   if (Object.keys(er).length) { authFail(er); return; }
-  S.account = { name: n, email: e, pw: AU.pw, joined: today() }; S.loggedIn = true; S.profile.nick = n; save(); toast(`${n}님, 가입을 환영해요`); authDone();
+  S.account = { name: n, uid: u, email: e, pw: AU.pw, joined: today() }; S.loggedIn = true; S.profile.nick = n; save(); toast(`${n}님, 가입을 환영해요`); authDone();
 };
 ACT.auAgree = () => { AU.agree = !AU.agree; if (AU.err) delete AU.err.agree; reRender(); };
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-i=au]')) { const b = $('#au-go'); if (b) { e.preventDefault(); b.click(); } } });
@@ -802,3 +834,58 @@ ACT.backConfirm = () => {
   if (!dirty) { back(); return; }
   sheet(`<h3>작성 중인 내용이 있어요</h3><p class="sub" style="margin:6px 0 14px">지금 나가면 입력한 내용이 저장되지 않아요.</p><div class="row" style="gap:8px"><button class="btn flat full" data-a="sheetClose">계속 작성</button><button class="btn pri full" data-a="leaveForm">나가기</button></div>`);
 };
+
+/* ---------- 저장 기록 초기화 (찜 · 최근 본 · 탐색 조건 · 화면 설정) — 각 화면에서 따로, 확인창을 거쳐 이 서비스 키만 지워요 ---------- */
+const RS = {
+  likeproduct: { name: '찜한 상품', msg: '찜한 상품만 모두 해제해요. 브랜드·후기·폴더는 그대로예요.', has: () => (S.likes.product || []).length, run: () => { S.likes.product = []; } },
+  likebrand:   { name: '찜한 브랜드', msg: '찜한 브랜드만 모두 해제해요. 상품·후기·폴더는 그대로예요.', has: () => (S.likes.brand || []).length, run: () => { S.likes.brand = []; } },
+  likereview:  { name: '좋아요한 후기', msg: '좋아요한 후기만 모두 해제해요. 상품·브랜드·폴더는 그대로예요.', has: () => (S.likes.review || []).length, run: () => { S.likes.review = []; } },
+  likefolder:  { name: '저장한 폴더', msg: '저장한 폴더만 모두 해제해요. 상품·브랜드·후기는 그대로예요.', has: () => (S.likes.folder || []).length, run: () => { S.likes.folder = []; } },
+  recent:  { name: '최근 본 상품', msg: '최근 본 상품 기록을 모두 지워요.', has: () => S.recent.length, run: () => { S.recent = []; } },
+  filters: { name: '탐색 조건', msg: '상품·폴더 목록에서 마지막으로 고른 검색어와 필터, 정렬을 처음 상태로 되돌려요.', has: () => true, run: () => { PL = newPL(); FL = FL0(); try { remove('filters'); } catch (e) { } } },
+  ui:      { name: '화면 설정', msg: '알림 설정과 "다시 보지 않기"로 숨긴 안내를 처음 상태로 되돌려요.', has: () => true, run: () => { S.nset = {}; S.tutorialHide = false; } }
+};
+const rsBtn = k => RS[k].has() ? `<button class="rs6t" data-a="rsAsk" data-v="${k}">초기화</button>` : '';
+const rsTop = (html, k) => html.replace('</h2><div>', '</h2><div>' + rsBtn(k));
+ACT.rsAsk = t => {
+  const k = typeof t === 'string' ? t : t.dataset.v, r = RS[k];
+  sheet(`<h3>${r.name}을 초기화할까요?</h3><p class="sub" style="margin:6px 0 14px">${r.msg} 되돌릴 수 없어요.</p><div class="row" style="gap:8px"><button class="btn flat full" data-a="sheetClose">취소</button><button class="btn pri full" data-a="rsDo" data-v="${k}">초기화</button></div>`);
+};
+ACT.rsDo = t => { const r = RS[t.dataset.v]; r.run(); save(); closeSheet(); toast(`${r.name}을 초기화했어요`); reRender(); };
+ACT.recentClear = () => ACT.rsAsk('recent');
+{ const _lk = V.likes, _pl = V.plist, _fs = V.folders, _ns = V.notifSet;
+  V.likes = p => rsTop(_lk(p), 'like' + (p.tab || 'product'));
+  V.plist = p => rsTop(_pl(p), 'filters');
+  V.folders = p => rsTop(_fs(p), 'filters');
+  V.notifSet = p => rsTop(_ns(p), 'ui'); }
+
+
+/* ---------- 기록 탭: 로그인 전에는 로그인 화면으로 ---------- */
+{ const _rec = V.records;
+  V.records = p => { if (!S.loggedIn) { if (!AU || !AU.err) { AU = newAU(); AU.err = {}; AU.show = false; } AU.next = 'records'; return V.auth(); } return _rec(p); }; }
+
+/* ---------- 상품 후기: 사진이 있는 내 후기 + 후기 쓰기 ---------- */
+{ const _rb = reviewBlock;
+  reviewBlock = function (pid) {
+    const mine = S.loggedIn ? S.closet.filter(c => c.pub && c.productId === pid) : [];
+    const own = mine.map(c => `<button class="card mine6c" data-a="openMyReview" data-v="${c.id}" style="text-align:left;width:100%"><div class="row between"><span class="row" style="gap:6px"><b class="sm">${esc(S.profile.nick)}</b><span class="pill dark">내 후기</span></span><span class="xs mute">${c.date || ''}</span></div><div class="sm" style="margin:6px 0 0">실제 <b>${esc(c.size)}</b> 사이즈 · 전체 <b>${esc(c.overall)}</b>${c.memo ? '<br>' + esc(c.memo) : ''}</div>${(c.photos || []).length ? `<div class="rvph6">${c.photos.map(x => `<img src="${x.src}" alt="후기 사진">`).join('')}</div>` : ''}</button>`).join('');
+    return `<div class="pad" style="padding-bottom:0"><button class="btn pri full" data-a="rvWrite" data-v="${pid}">후기 쓰기 · 사진 올리기</button></div>${own ? `<div class="pad" style="padding-bottom:0">${own}</div>` : ''}${_rb(pid)}`;
+  };
+  ACT.rvWrite = t => { if (!S.loggedIn) { goLoginSheet('후기는 로그인한 회원만 남길 수 있어요.'); return; } const pr = prodById[t.dataset.v]; CA = { q: '', pid: pr.id, size: (pr.sz || []).includes('M') ? 'M' : '', fit: '맞아요', pub: true, folder: '', photos: [] }; go('closetAdd', {}); }; }
+
+/* ---------- 내 후기 상세: 내가 쓴 후기 보기 · 수정 · 삭제 (상품 페이지는 따로 '상품 보기'로) ---------- */
+ACT.openMyReview = t => go('myReview', { id: t.dataset.v });
+V.myReview = p => {
+  const c = S.closet.find(x => x.id === p.id); if (!c) return `${topbar('내 후기')}${emptyHTML()}`;
+  const pr = prodById[c.productId], fitC = { 작음: 'tight', 정핏: 'ok', 여유: 'loose' };
+  return `${topbar('내 후기')}<div class="pad">
+  ${pr ? `<button class="card li" style="width:100%" data-a="openProduct" data-v="${pr.id}"><span class="ph" style="width:44px;height:44px;flex:none"><span>이미지</span>${pimg(pr.id)}</span><span class="grow"><span class="xs mute">${esc(brandById[pr.b].n)}</span><b class="sm ellip" style="display:block">${esc(pr.n)}</b></span><span class="rvgo6">상품 보기 ›</span></button>` : `<div class="card fill" style="padding:12px 14px"><span class="xs mute">${esc(c.brand || '')}</span><b class="sm" style="display:block">${esc(c.name || '상품명 없음')}</b></div>`}
+  <div class="row mt16" style="gap:8px"><b>${esc(S.profile.nick)}</b><span class="pill dark">내 후기</span><span class="xs mute" style="margin-left:auto">${c.date || ''}</span></div>
+  <div class="grid3 mt16" style="gap:8px"><div class="card fill" style="padding:10px;text-align:center"><div class="xs mute">구매 사이즈</div><b style="font-size:18px">${esc(c.size)}</b></div><div class="card fill" style="padding:10px;text-align:center"><div class="xs mute">입어보니</div><b style="font-size:18px">${esc(c.overall || '-')}</b></div><div class="card fill" style="padding:10px;text-align:center"><div class="xs mute">공개</div><b style="font-size:18px">${c.pub ? '공개' : '비공개'}</b></div></div>
+  ${Object.keys(c.parts || {}).length ? `<div class="mt16"><b>부위별 착용감</b><div class="chips" style="margin-top:8px">${Object.entries(c.parts).map(([k, v]) => `<span class="pill gray">${esc(k)} ${esc(v)}</span>`).join('')}</div></div>` : ''}
+  ${c.memo ? `<div class="mt16"><b>한마디</b><p style="margin:6px 0 0;white-space:pre-wrap">${esc(c.memo)}</p></div>` : ''}
+  ${(c.photos || []).length ? `<div class="mt16"><b>사진 ${c.photos.length}</b><div class="rvph6 wrap">${c.photos.map(x => `<img src="${x.src}" alt="후기 사진">`).join('')}</div></div>` : ''}
+  </div><div style="height:96px"></div><div class="dock"><div class="row"><button class="btn flat grow" data-a="mrvDel" data-v="${c.id}">삭제</button><button class="btn pri grow" data-a="closetEdit" data-v="${c.id}">수정</button></div></div>`;
+};
+ACT.mrvDel = t => sheet(`<h3>이 후기를 삭제할까요?</h3><p class="sub">내 옷장에서도 함께 삭제돼요. 되돌릴 수 없어요.</p><div class="row mt16"><button class="btn flat grow" data-a="sheetClose">취소</button><button class="btn pri grow" data-a="mrvDelDo" data-v="${t.dataset.v}">삭제</button></div>`, true);
+ACT.mrvDelDo = t => { closeSheet(); ACT.cDel(t); };
