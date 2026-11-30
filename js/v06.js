@@ -42,7 +42,7 @@ V.home = () => {
   const b = S.body, pp = personalProducts(8), last = {}; [...S.records].sort((x, y) => y.date.localeCompare(x.date)).forEach(r => { if (!last[r.cat]) last[r.cat] = r; });
   const top = last['상의'] ? last['상의'].rec : 'M';
   const hero = b ? `<div class="hero6"><small>${esc(S.profile.nick)} · ${b.h} · ${b.w}</small><h1 class="disp">상의는<br>${U6(top + '이 맞아요')}</h1>
-    <div class="pls">${['하의', '아우터'].filter(c => last[c]).map(c => plb(`${c} ${last[c].rec}`)).join('')}<button class="pl dk" data-a="startMeasure">다시 측정 ${ico('chev', 'ico')}</button></div></div>` : `<div class="hero6"><h1 class="disp">내 몸에 맞는<br>${U6('사이즈')}를 찾아요</h1></div>`;
+    <div class="pls">${['하의', '아우터'].filter(c => last[c]).map(c => plb(`${c} ${recLabel(last[c])}`)).join('')}<button class="pl dk" data-a="startMeasure">다시 측정 ${ico('chev', 'ico')}</button></div></div>` : `<div class="hero6"><h1 class="disp">내 몸에 맞는<br>${U6('사이즈')}를 찾아요</h1></div>`;
   return `${hero}${b ? '' : myBlock()}${bannerHTML()}
   <div class="sec"><div class="sec-h"><h3>${b ? '나와 같은 체형이 산 옷' : '인기 상품'}</h3><button class="link" data-a="plGo" data-pl="${esc(JSON.stringify({}))}">전체</button></div></div>
   ${b ? (pp.length ? carousel('pp', pp.map(x => pCard(x.p, x.size)).join('')) : '<div class="empty" style="padding:16px">비슷한 체형의 후기가 아직 부족해요</div>') : carousel('pop', popularProducts().map(p => pCard(p)).join(''))}

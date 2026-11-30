@@ -189,7 +189,7 @@ function demoPhotos() {
 let RK = '전체', RC = '전체', RQ = '', RSORT = 'new', RFS = { sizes: [], period: '전체' }, RFt = null;
 const RK_TABS = ['전체', '분석', '내 옷장'], PERIODS = ['전체', '최근 1개월', '3개월', '6개월', '올해'];
 const toISO = d => d.replace(/\./g, '-');
-const sizeOfItem = x => x.t === 'a' ? (x.r.fb ? x.r.fb.size : x.r.rec) : x.c.size;
+const sizeOfItem = x => x.t === 'a' ? (x.r.fb ? x.r.fb.size : recLabel(x.r)) : x.c.size;
 const nameOfItem = x => x.t === 'a' ? (x.r.productName || x.r.brandName) : (x.c.name || '');
 const brandOfItem = x => x.t === 'a' ? x.r.brandName : (x.c.brand || '');
 function allRecordItems() { return [...S.records.filter(r => !r.moved).map(r => ({ t: 'a', r, d: r.date })), ...S.closet.map(c => ({ t: 'c', c, d: c.date }))]; }
@@ -367,6 +367,9 @@ const cbProdList = () => {
   return hits.map(p => `<button data-a="cbPickP" data-v="${p.id}"><span class="ph" style="width:34px;height:40px;flex:none"><span>이미지</span>${pimg(p.id)}</span><span class="grow"><b>${hl(p.n, q)}</b></span><span class="xs mute">${won(p.pr)}</span></button>`).join('') + `<button data-a="cbFreeP"><span class="logo" style="width:34px;height:34px;font-size:16px;border-radius:9px">+</span><span class="grow"><b>기타 (직접 입력)</b></span></button>`;
 };
 window.cbShow = k => { const l = $('#cb-' + k); if (!l) return; l.className = 'ta-list'; l.hidden = false; l.innerHTML = k === 'b' ? cbBrandList() : cbProdList(); };
+const unsavedResult = () => { const t = stack.at(-1); return !!(t && t.v === 'result' && !(t.p && t.p.rid) && typeof CUR !== 'undefined' && CUR && !CUR.saved && !S.records.some(r => r.id === CUR.id)); };
+ACT.navLeave = () => { closeSheet(); const g = window._navGo; window._navGo = null; if (g) g(); };
+ACT.navSave = () => { closeSheet(); CUR.saved = true; delete CUR._draft; S.records.unshift(JSON.parse(JSON.stringify(CUR))); save(); const g = window._navGo; window._navGo = null; if (g) g(); };
 document.addEventListener('click', e => { ['b', 'p'].forEach(k => { const l = $('#cb-' + k); if (l && !l.hidden && !e.target.closest('#cb-' + k) && e.target.id !== 'c-' + (k === 'b' ? 'b' : 'n')) l.hidden = true; }); });
 INP.cBq = t => { FB.brand = t.value; if (!FB.brandFree) { FB.brandId = null; FB.productId = null; FB.nameFree = false; cbShow('b'); } };
 INP.cNq = t => { FB.name = t.value; FB.productId = null; cbShow('p'); };
@@ -581,7 +584,7 @@ ACT.resetAll = () => { S = freshS(); try { localStorage.removeItem(KEY); LS_KEYS
 document.addEventListener('click', e => {
   const j = e.target.closest('[data-jump]');
   if (j) { closeSheet(); JUMPS[j.dataset.jump](); render(); $('#view').scrollTop = 0; return; }
-  const n = e.target.closest('#nav button'); if (n) { closeSheet(); if (n.dataset.tab === 'measure') ACT.startMeasure(); else tab(n.dataset.tab); return; }
+  const n = e.target.closest('#nav button'); if (n) { closeSheet(); const go2 = () => { if (n.dataset.tab === 'measure') ACT.startMeasure(); else tab(n.dataset.tab); }; if (unsavedResult()) { window._navGo = go2; sheet(`<h3>저장하지 않았어요</h3><p class="sub" style="margin:6px 0 14px">지금 나가면 이 측정 결과가 사라져요. 저장하면 나중에 다시 볼 수 있어요.</p><div class="col" style="gap:8px"><button class="btn pri full" data-a="navSave">저장하고 나가기</button><button class="btn flat full" data-a="navLeave">저장 안 하고 나가기</button><button class="btn flat full" data-a="sheetClose">계속 보기</button></div>`); return; } go2(); return; }
   const a = e.target.closest('[data-a]'); if (a && ACT[a.dataset.a]) { e.preventDefault(); ACT[a.dataset.a](a, e); }
 });
 document.addEventListener('input', e => { const t = e.target.closest('[data-i]'); if (t && INP[t.dataset.i]) INP[t.dataset.i](t); });

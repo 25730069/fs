@@ -37,7 +37,7 @@ function fitOutcome(cat, chart, body, pref, shift) {
     const e = evs[s], v = sizeVerdict(cat, e), b = e.rows.filter(isBad);
     return { s, v, bad: b, ev: e };
   });
-  return { state, best, rec, bv, evs, ev, bad, worst, byPart, per, sizes, edge: edgeSmall || edgeBig };
+  return { state, best, rec, bv, evs, ev, bad, worst, byPart, per, sizes, single: sizes.length === 1, edge: edgeSmall || edgeBig };
 }
 /* 상품(사이즈표 있음) 기준 판정. 내 신체가 없으면 null */
 function productOutcome(prod, body) {
@@ -48,8 +48,38 @@ function productOutcome(prod, body) {
 function analysisOutcome(A) { return fitOutcome(A.cat, A.chart, A.body, A.pref, A.pers?.shift || {}); }
 
 /* 한 줄 문구: 헤드라인 / 보조 설명 */
+const FEEL = {
+  어깨: ['팔을 들 때 당길 수 있어요', '어깨선이 아래로 내려와요'],
+  가슴: ['단추·지퍼가 끼고 답답할 수 있어요', '품이 많이 남아요'],
+  소매: ['손목이 드러나요', '손등을 덮어요'],
+  총장: ['배가 드러날 수 있어요', '힙을 많이 덮어요'],
+  허리: ['앉을 때 조일 수 있어요', '흘러내려 벨트가 필요할 수 있어요'],
+  힙: ['앉거나 걸을 때 조일 수 있어요', '핏이 헐렁해 보여요'],
+  허벅지: ['움직일 때 당길 수 있어요', '통이 많이 남아요'],
+  기장: ['발목·종아리가 드러나요', '바닥에 끌릴 수 있어요']
+};
+const feelOf = r => { const f = FEEL[r.part]; return f ? f[(r.v === 'tight' || r.v === 'short') ? 0 : 1] : ''; };
+const detailOf = r => `${r.part}${iga(r.part)} 내 기준보다 ${rowCm(r)}cm ${partWord(r)}${feelOf(r) ? ' · ' + feelOf(r) : ''}`;
+/* 프리 사이즈 한 줄 제안: 전체 방향(작음/큼)에 따라 */
+function freeTip(o) {
+  const small = r => r.v === 'tight' || r.v === 'short', big = r => r.v === 'loose' || r.v === 'long';
+  const bad = (o.bad || []).filter(r => small(r) || big(r));
+  if (!bad.length) return '';
+  const t = bad.filter(small).length, l = bad.length - t;
+  if (t && !l) return '넉넉한 오버핏이나 사이즈를 고를 수 있는 옷을 추천해요';
+  if (l && !t) return '슬림·레귤러 핏이나 작은 사이즈가 있는 옷을 추천해요';
+  return '일부 부위만 안 맞는 옷이에요. 입는 방식에 따라 괜찮을 수 있어요';
+}
+const recLabel = A => A && A.free ? '프리' : (A && A.rec);
 function outcomeText(o) {
   const b = o.best;
+  if (o.single) {
+    if (o.state === 'fit') return { head: '프리 사이즈, 잘 맞아요', sub: '' };
+    if (o.state === 'caution') { const w = o.worst; return { head: '프리 사이즈, 대체로 맞아요', sub: detailOf(w), tip: '' }; }
+    const w = o.worst || o.bad[0], ws = (o.bad || []).filter(r => r !== w && r.v !== 'ok' && r.v !== 'na').slice(0, 2);
+    const dir = (o.bad || []).filter(r => r.v === 'tight' || r.v === 'short').length >= (o.bad || []).filter(r => r.v === 'loose' || r.v === 'long').length ? '작을' : '클';
+    return { head: `내 체형에는 ${dir} 수 있어요`, sub: w ? [detailOf(w), ...ws.map(detailOf)].join('\n') : '', tip: freeTip(o), similar: true };
+  }
   if (o.state === 'fit') return { head: `${b}${josa(b)} 맞아요`, sub: '' };
   if (o.state === 'caution') { const w = o.worst; return { head: `${b}${josa(b)} 맞아요`, sub: `${w.part}만 ${rowCm(w)}cm ${partWord(w)}` }; }
   const w = o.worst || o.bad[0];

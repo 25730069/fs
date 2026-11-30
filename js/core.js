@@ -161,11 +161,13 @@ function buildAnalysis(d) {
   else if (Object.keys(typed).length >= 2) { given = { [d.size]: typed }; source = 'manual'; }
   else if (d.aiChart && Object.keys(d.aiChart).length) { given = JSON.parse(JSON.stringify(d.aiChart)); source = 'ai'; }
   else { given = { M: SAMPLE_M[cat] }; source = 'sample'; }
-  const { chart, ex } = fullChart(cat, given);
+  const free = !!d.free || (source === 'ai' && !!(d.aiChart && d.aiChart.free)) || (source === 'product' && Object.keys(given).length === 1);
+  if (d.free && source === 'manual') given = { M: typed };
+  const { chart, ex } = free ? { chart: given, ex: {} } : fullChart(cat, given);
   const bv = bodyVals(S.body), pref = S.body?.pref || '기본 핏', pi = persInfo(), rec = recommend(cat, chart, bv, pref, fitShift(prod, pi.shift));
   return {
     id: 'A' + Date.now(), date: today(), cat, brandId: d.brandId, brandName: d.brandId ? brandById[d.brandId].n : (d.brandText || '직접 입력'),
-    productId: d.productId || null, productName: prod ? prod.n : (d.name || ''), photoType: '사이즈표', link: d.link || '', hasPhoto: !!d.photo, source, chart, ex,
+    free, productId: d.productId || null, productName: prod ? prod.n : (d.name || ''), photoType: '사이즈표', link: d.link || '', hasPhoto: !!d.photo, source, chart, ex,
     sel: rec.best, rec: rec.best, gap: rec.gap, body: { ...S.body }, pref, pers: { ...pi, shift: fitShift(prod, pi.shift) }, corrected: false, fb: null
   };
 }
