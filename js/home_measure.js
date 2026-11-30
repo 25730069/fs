@@ -105,13 +105,20 @@ const vdTxt = o => !o ? '' : o.state === 'nofit' ? '맞는 사이즈 없음' : o
 const vdCls = o => o ? 'v-' + o.state : '';
 const pCard = (p, size) => { const o = S.body ? productOutcome(p, S.body) : null; return `<button class="mini" data-a="openProduct" data-v="${p.id}"><div class="ph"><span>이미지</span>${pimg(p.id)}</div><div class="bn6">${esc(brandById[p.b].n)}</div><div class="sm clamp2">${esc(p.n)}</div><div class="num b" style="margin-top:2px">${won(p.pr)}</div>${o ? `<div class="vd ${vdCls(o)}">${vdTxt(o)}</div>` : ''}</button>`; };
 const br = t => esc(t).replace(/\n/g, '<br>');
-const bnrImg = l => { const x = l && l[0], u = x && kindSrc(x.p.sc); return u ? `<img class="hb-pi" src="${u}" alt="" loading="lazy" onerror="this.remove()">` : ''; };
+/* 홈 배너: 누구에게나 같은 테마 추천 (체형과 무관). 사진은 asset/banners/<id>.webp, 없으면 대표 상품 이미지 */
+const BANNERS = [
+  { id: 'knit', t: '포근한 니트\n베스트 추천', color: 'pink', photo: true, pl: { sc: '니트' } },
+  { id: 'outer', t: '겨울 아우터\n베스트 추천', color: 'blue', kind: '패딩', pl: { c: '아우터' } },
+  { id: 'denim', t: '데일리로 입기 좋은\n데님 팬츠 추천', color: 'yellow', photo: true, pl: { sc: '데님 팬츠' } },
+  { id: 'hood', t: '편안한 후드\n베스트 추천', color: 'yellow', kind: '후드 티셔츠', pl: { sc: '후드 티셔츠' } },
+  { id: 'newbr', t: '새로 입점한\n브랜드 모아보기', color: 'blue', kind: '블루종', brand: true }
+];
+const bnBrands = x => { if (x.brand) return BR.slice(-2).map(b => b.n); const m = {}; PR.filter(p => (!x.pl.c || p.c === x.pl.c) && (!x.pl.sc || p.sc === x.pl.sc)).forEach(p => { m[p.b] = (m[p.b] || 0) + (revByProd[p.id] || []).length + 1; }); return Object.entries(m).sort((a, c) => c[1] - a[1]).slice(0, 2).map(([id]) => brandById[id].n); };
 function bannerHTML() {
-  const b = S.body, cm = collections(), cs = COLLS.filter(c => cm[c.id].length).sort((x, y) => (BANNER_PHOTO[y.id] ? 1 : 0) - (BANNER_PHOTO[x.id] ? 1 : 0));
-  if (!cs.length) return '';
-  const card = c => { const ph = BANNER_PHOTO[c.id]; return `<button class="hb-s ${c.color}${ph ? ' img' : ''}" data-a="openColl" data-v="${c.id}"${ph ? ` style="--bg:url(../asset/banners/${c.id}.webp)"` : ''}>${ph ? '' : bnrImg(cm[c.id])}<span class="hb-sub">${b ? `${b.h}cm · ${b.w}kg 체형 기준` : '후기로 고른 추천'}</span><span class="hb-t">${br(c.t)}</span><span class="hb-go">${cm[c.id].length}개 모아보기 →</span></button>`; };
-  return `<div class="bnr6"><div class="hb-track" id="hb-track">${cs.map(card).join('')}</div><div class="hb-ctl"><button class="hb-ar" id="hb-prev" aria-label="이전 배너">${ico('back', 'ico')}</button><span class="hb-n" id="hb-n">1 / ${cs.length}</span><button class="hb-ar" id="hb-next" aria-label="다음 배너">${ico('chev', 'ico')}</button></div></div>`;
+  const card = (x, i) => { const bs = bnBrands(x), pic = kindSrc(x.kind || ''); return `<button class="hb-s ${x.color}${x.photo ? ' img' : ''}" data-a="openBn" data-v="${i}"${x.photo ? ` style="--bg:url(../asset/banners/${x.id}.webp)"` : ''}>${!x.photo && pic ? `<img class="hb-pi" src="${pic}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="hb-t">${br(x.t)}</span><span class="hb-sub">${esc(bs.join(', '))}${bs.length >= 2 ? ' 외' : ''}</span></button>`; };
+  return `<div class="bnr6"><div class="hb-track" id="hb-track">${BANNERS.map(card).join('')}</div><div class="hb-ctl"><button class="hb-ar" id="hb-prev" aria-label="이전 배너">${ico('back', 'ico')}</button><span class="hb-n" id="hb-n">1 / ${BANNERS.length}</span><button class="hb-ar" id="hb-next" aria-label="다음 배너">${ico('chev', 'ico')}</button></div></div>`;
 }
+ACT.openBn = t => { const x = BANNERS[+t.dataset.v]; if (x.brand) { BF = { ...BF, tab: 'brand', q: '', letter: null, liked: false }; tab('brand'); } else { PL = newPL(x.pl); go('plist'); } };
 let hbTimer = null;
 V['home$after'] = () => {
   const t = $('#hb-track'), n = $('#hb-n'); clearInterval(hbTimer); if (!t || !n) return;

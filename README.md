@@ -389,3 +389,4 @@ size_chart 부위: 상의·아우터 `어깨 가슴 소매 총장` / 하의 `허
 - tools/worker.js: 팀원이 준 최신 Worker로 교체 (단면→둘레 변환·응답 검증 포함). 배포 후 js/config.js 의 aiEndpoint 에 주소 입력
 - 홈 배너: 높이 원래대로(300px), 문구를 "추천/모아보기" 형태로 변경, Unsplash 무료 사진 2장(asset/banners) + 나머지는 대표 상품 이미지
 - 이미지 출처: Photo by Erynn Wakefield, Good Faces on Unsplash
+- 홈 배너: 체형과 무관한 공통 테마 추천(니트·아우터·데님·후드·신규 브랜드), 아랫줄은 해당 상품의 브랜드명, 눌렀을 때 해당 카테고리 목록/브랜드 탭으로 이동

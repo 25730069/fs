@@ -308,10 +308,10 @@ button,.btn{transition:background-color .2s ease}
 .fph7{padding:0 20px;margin-top:14px}.fph7 img{display:block;width:100%;max-height:420px;object-fit:cover;object-position:top;border-radius:16px}
 .hb-s{height:300px;position:relative;overflow:hidden}
 .hb-s>span{position:relative;z-index:1}
-.hb-s .hb-sub{margin-top:auto;font-size:13px;font-weight:500}
-.hb-s .hb-t{flex:none;margin-top:8px;font-size:32px}
+.hb-s .hb-sub{margin-top:10px;font-size:13px;font-weight:500;padding-right:120px;min-height:18px}
+.hb-s .hb-t{flex:none;margin-top:auto;font-size:32px}
 .hb-s .hb-go{height:auto;padding:0;border-radius:0;background:none;color:inherit;font-size:13px;font-weight:500;margin-top:10px;opacity:.85}
 .hb-ctl{z-index:3}
-.hb-pi{position:absolute;right:-6%;top:14px;width:62%;max-height:170px;object-fit:contain;mix-blend-mode:multiply;z-index:0}
+.hb-pi{position:absolute;right:-6%;top:14px;width:62%;max-height:150px;object-fit:contain;mix-blend-mode:multiply;z-index:0}
 .hb-s.img{background:linear-gradient(rgba(0,0,0,0) 30%,rgba(0,0,0,.6)),var(--bg) center 35%/cover no-repeat;color:#fff}
 .hb-s.img .hb-t,.hb-s.img .hb-sub,.hb-s.img .hb-go{color:#fff}

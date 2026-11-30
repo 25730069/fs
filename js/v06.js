@@ -214,10 +214,9 @@ const myReplies = () => Object.entries(S.replies || {}).flatMap(([rid, a]) => a.
 V.my = () => {
   seedV06();
   const b = S.body, nr = S.loggedIn ? S.closet.filter(c => c.pub).length : 0, nrp = S.loggedIn ? myReplies().length : 0;
-  return `<div class="hero6"><small>마이</small><h1 class="disp">안녕하세요,<br>${U6(esc(S.profile.nick))}님</h1></div>
-  <button class="pfrow" data-a="goProfile">${avatar(48)}<span class="grow"><b>${esc(S.profile.nick)}</b><span class="xs mute" style="display:block">@${esc(S.profile.uid)}</span></span><span class="cbtn lt">${ico('chev', 'ico')}</span></button>
-  ${S.loggedIn ? '' : `<div class="pad" style="padding-bottom:0"><button class="btn pri full" data-a="goLogin">로그인</button></div>`}
-  <button class="body6" data-a="goMyfit"><span class="row between"><span class="pl sm2 dk">마이핏</span><b class="sm">수정</b></span>${b ? `<span class="bigno"><span class="cnt" data-n="${b.h}">${b.h}</span><i>cm</i> <span class="cnt" data-n="${b.w}">${b.w}</span><i>kg</i></span><span class="sm" style="display:block;margin-top:8px">${esc(b.pref || '기본 핏')}</span>` : `<span class="disp" style="display:block;margin-top:18px;font-size:28px">키와 몸무게를<br>입력해 주세요</span>`}</button>
+  return `<div class="hero6"><small>마이</small><h1 class="disp">${S.loggedIn ? `안녕하세요,<br>${U6(esc(S.profile.nick))}님` : `로그인하고<br>${U6('나만의 핏')}을 이어가요`}</h1></div>
+  ${S.loggedIn ? `<button class="pfrow" data-a="goProfile">${avatar(48)}<span class="grow"><b>${esc(S.profile.nick)}</b><span class="xs mute" style="display:block">@${esc(S.profile.uid)}</span></span><span class="cbtn lt">${ico('chev', 'ico')}</span></button>` : `<div class="pad" style="padding-bottom:0"><button class="btn pri full" data-a="goLogin">로그인 · 회원가입</button></div>`}
+  ${S.loggedIn ? `<button class="body6" data-a="goMyfit"><span class="row between"><span class="pl sm2 dk">마이핏</span><b class="sm">수정</b></span>${b ? `<span class="bigno"><span class="cnt" data-n="${b.h}">${b.h}</span><i>cm</i> <span class="cnt" data-n="${b.w}">${b.w}</span><i>kg</i></span><span class="sm" style="display:block;margin-top:8px">${esc(b.pref || '기본 핏')}</span>` : `<span class="disp" style="display:block;margin-top:18px;font-size:28px">키와 몸무게를<br>입력해 주세요</span>`}</button>` : ''}
   <div class="mlist">${mrow6('goMine', '내 후기', nr ? nr + '개 ' : '')}${mrow6('goLikes', '찜')}${mrow6('goRecent', '최근 본 상품')}${mrow6('goSettings', '설정')}</div><div style="height:24px"></div>`;
 };
 ACT.goMine = () => go('mine'); ACT.goSettings = () => go('settings');
