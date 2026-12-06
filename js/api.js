@@ -13,7 +13,7 @@ const AI = (() => {
   async function readChart(dataUrl, cat) {
     if (!cfg()) throw fail('server');
     if (!navigator.onLine) throw fail('offline');
-    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 60000);
     let res;
     try { res = await fetch(cfg(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: dataUrl, cat, parts: PARTS[cat] }), signal: ctl.signal }); }
     catch (e) { throw fail(e.name === 'AbortError' ? 'timeout' : navigator.onLine ? 'server' : 'offline'); }
