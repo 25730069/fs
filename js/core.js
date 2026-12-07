@@ -122,9 +122,10 @@ function evalSize(cat, g, bv, pref, pers = {}) {
 // 한 사이즈만 아는 경우 나머지는 사이즈 간격으로 추정(ex 표시)
 function fullChart(cat, given) {
   const ks = SZ.filter(s => given[s]); if (!ks.length) return { chart: {}, ex: {} };
-  const chart = {}, ex = {};
+  const chart = {}, ex = {}, lo = SZ.indexOf(ks[0]), hi = SZ.indexOf(ks.at(-1));
   SZ.forEach((s, i) => {
     if (given[s]) { chart[s] = { ...given[s] }; return; }
+    if (ks.length >= 2 && (i < lo || i > hi)) return;   // 사이즈표가 S·M·L 이면 XS·XL 은 만들지 않아요(사이즈표 안쪽 빈칸만 채움). 한 사이즈만 알 때만 전 사이즈로 추정
     const near = ks.reduce((a, k) => Math.abs(SZ.indexOf(k) - i) < Math.abs(SZ.indexOf(a) - i) ? k : a, ks[0]), d = i - SZ.indexOf(near);
     chart[s] = {}; PARTS[cat].forEach(p => { if (given[near][p] != null) chart[s][p] = r1(+given[near][p] + INC[p] * d); }); ex[s] = true;
   });
