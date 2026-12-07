@@ -308,9 +308,15 @@ V.result = p => {
   ${!fromRec && buyLink ? buyLink('flat full', 'margin-top:16px') : ''}</div><div style="height:96px"></div>
   <div class="dock" style="position:sticky;bottom:0"><div class="row">${dock}</div></div>`;
 };
+/* 분석 기록을 Supabase에도 저장 (로그인했을 때만, 실패해도 화면은 그대로) */
+const cloudSaveRecord = async A => {
+  if (!S.loggedIn || !window.FS_CLOSET_DB || !A) return;
+  try { await window.FS_CLOSET_DB.saveRecord(A); }
+  catch (e) { console.error('분석 기록 Supabase 저장 실패:', e); toast('기록을 서버에 저장하지 못했어요'); }
+};
 const getA = () => { const p = stack.at(-1).p; return p.rid ? S.records.find(r => r.id === p.rid) : CUR; };
 ACT.rSize = t => { getA().sel = t.dataset.v; RE = false; const sc = $('#szc'), x = sc ? sc.scrollLeft : 0; reRender(); const n = $('#szc'); if (n) n.scrollLeft = x; };
-ACT.rPref = t => { const A = getA(); A.pref = t.dataset.v; A.rec = recommend(A.cat, A.chart, bodyVals(A.body), A.pref, A.pers?.shift || {}).best; if (stack.at(-1).p.rid) save(); reRender(); };
+ACT.rPref = t => { const A = getA(); A.pref = t.dataset.v; A.rec = recommend(A.cat, A.chart, bodyVals(A.body), A.pref, A.pers?.shift || {}).best; if (stack.at(-1).p.rid) { save(); cloudSaveRecord(A); } reRender(); };
 ACT.rTab = t => { RT = t.dataset.v === '핏 시각화' ? 'viz' : 'tbl'; reRender(); };
 ACT.rEdit = () => { RE = !RE; reRender(); };
 INP.re = t => { const A = getA(); A._draft = A._draft || {}; A._draft[t.dataset.k] = t.value; };
@@ -318,13 +324,13 @@ ACT.rRe = () => {
   const A = getA(), d = A._draft || {}, sel = A.sel, orig = stack.at(-1).p; delete A._draft;
   PARTS[A.cat].forEach(k => { if (d[k] === undefined || d[k] === '' || isNaN(+d[k])) return; const delta = +d[k] - (A.chart[sel][k] ?? 0); SZ.forEach(s => { if (A.chart[s]) A.chart[s][k] = r1((A.chart[s][k] ?? 0) + delta); }); });
   A.corrected = true; A.source = A.source === 'sample' ? 'manual' : A.source; A.rec = recommend(A.cat, A.chart, bodyVals(A.body), A.pref, A.pers?.shift || {}).best; RE = false;
-  if (orig.rid) save();
+  if (orig.rid) { save(); cloudSaveRecord(A); }
   replaceTop('analyzing', { again: true, next: { v: 'result', p: orig } });   // 다시 분석도 분석 중 화면을 거친다
 };
 /* 다시 측정: 처음이 아니라 방금 입력한 옷 정보가 남은 '옷 입력' 화면으로 */
 ACT.rAgain = () => { if (!M) M = newM(); M.step = 2; loadBD(); stack = [{ v: 'home', p: {} }, { v: 'measure', p: {} }]; render(); $('#view').scrollTop = 0; };
-ACT.mNew = () => { const top = stack.at(-1); if (top && top.v === 'result' && !top.p.rid && CUR && !CUR.saved && !S.records.some(r => r.id === CUR.id)) { CUR.saved = true; delete CUR._draft; S.records.unshift(JSON.parse(JSON.stringify(CUR))); save(); setTimeout(() => toast('저장하지 않은 결과는 기록에 자동으로 담았어요'), 300); } M = newM(2); loadBD(); stack = [{ v: 'home', p: {} }, { v: 'measure', p: {} }]; render(); $('#view').scrollTop = 0; };
-ACT.rSave = () => { const A = CUR; A.saved = true; delete A._draft; S.records.unshift(JSON.parse(JSON.stringify(A))); save(); replaceTop('saved', { rid: A.id }); };
+ACT.mNew = () => { const top = stack.at(-1); if (top && top.v === 'result' && !top.p.rid && CUR && !CUR.saved && !S.records.some(r => r.id === CUR.id)) { CUR.saved = true; delete CUR._draft; S.records.unshift(JSON.parse(JSON.stringify(CUR))); save(); cloudSaveRecord(S.records[0]); setTimeout(() => toast('저장하지 않은 결과는 기록에 자동으로 담았어요'), 300); } M = newM(2); loadBD(); stack = [{ v: 'home', p: {} }, { v: 'measure', p: {} }]; render(); $('#view').scrollTop = 0; };
+ACT.rSave = () => { const A = CUR; A.saved = true; delete A._draft; S.records.unshift(JSON.parse(JSON.stringify(A))); save(); cloudSaveRecord(S.records[0]); replaceTop('saved', { rid: A.id }); };
 
 V.saved = p => {
   const A = S.records.find(r => r.id === p.rid) || CUR;

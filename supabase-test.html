@@ -1,0 +1,71 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FitSense DB 연결 테스트</title>
+</head>
+<body>
+  <h1>FitSense - Supabase 연결 테스트</h1>
+
+  <p id="status">DB 연결 준비 중...</p>
+  <ul id="brands"></ul>
+
+  <!-- 기존 Supabase 설정 불러오기 -->
+  <script src="js/config.js"></script>
+
+  <!-- Supabase JavaScript 라이브러리 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    async function testDB() {
+      const status = document.getElementById('status');
+      const list = document.getElementById('brands');
+
+      try {
+        const config = window.FS_CONFIG;
+
+        if (!config.supabaseUrl || !config.supabaseAnonKey) {
+          throw new Error('Supabase URL 또는 공개용 키가 없습니다.');
+        }
+
+        const supabase = window.supabase.createClient(
+          config.supabaseUrl,
+          config.supabaseAnonKey
+        );
+
+        status.textContent = 'DB에서 브랜드를 불러오는 중...';
+
+        const { data, error } = await supabase
+          .from('brands')
+          .select('brand_id, name_kr, name_en, site_url')
+          .order('brand_id');
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+          status.textContent = '연결 성공! 하지만 저장된 브랜드가 없습니다.';
+          return;
+        }
+
+        status.textContent =
+          `연결 성공! 총 ${data.length}개의 브랜드를 불러왔습니다.`;
+
+        data.forEach(brand => {
+          const item = document.createElement('li');
+          item.textContent =
+            `${brand.brand_id} | ${brand.name_kr} | ${brand.name_en || ''}`;
+          list.appendChild(item);
+        });
+
+      } catch (error) {
+        console.error(error);
+        status.textContent = '연결 실패: ' + error.message;
+      }
+    }
+
+    testDB();
+  </script>
+</body>
+</html>

@@ -70,7 +70,7 @@ V.privacy = () => !PV.ok ? `${topbar('개인정보 관리')}<div class="pad"><h1
   <div class="field mt16"><label class="f" for="pv-p">비밀번호</label><input id="pv-p" class="inp" type="password" autocomplete="current-password" data-i="pv" value="${esc(PV.pw)}"><div id="pv-e" class="hint" style="color:var(--tight)" role="alert">${esc(PV.err)}</div></div>
   <div class="xs mute" style="text-align:center;margin-top:10px">소셜 로그인 계정은 해당 계정으로 다시 로그인해 확인해요.</div></div><div class="dock"><button class="btn pri full" data-a="pvOk">확인</button></div>`
   : `${topbar('개인정보 관리')}<div class="pad" style="padding-top:4px">
-  <div class="list flat" style="margin:0 -16px"><div class="li"><span class="grow">아이디</span><span class="mute sm">${esc(S.account ? (S.account.uid || '-') : 'demo')}</span></div><div class="li"><span class="grow">이메일</span><span class="mute sm">${esc(S.account ? S.account.email : 'demo@fitsense.kr').replace(/^(.{2}).*(@.*)$/, '$1***$2')}</span></div>
+  <div class="list flat" style="margin:0 -16px"><div class="li"><span class="grow">이메일</span><span class="mute sm">${esc(S.account ? S.account.email : 'demo@fitsense.kr').replace(/^(.{2}).*(@.*)$/, '$1***$2')}</span></div>
   <div class="li"><span class="grow"><b>후기·답글에 키·몸무게 공개</b><span class="xs mute" style="display:block">내 체형이 표시돼 다른 사람의 사이즈 선택에 도움이 돼요</span></span><button class="sw ${S.profile.showBody ? 'on' : ''}" data-a="pvBody" role="switch" aria-checked="${S.profile.showBody}" aria-label="체형 공개"></button></div>
   <button class="li" data-a="goWithdraw"><span class="grow" style="color:var(--tight)">회원 탈퇴</span><span class="chev">›</span></button></div></div>`;
 INP.pv = t => { PV.pw = t.value; };
@@ -285,7 +285,25 @@ function recordFeedbackHTML(A) {
   <button class="link mt16" data-a="recDelAsk" data-v="${A.id}">이 기록 삭제</button>`;
 }
 ACT.recDelAsk = t => sheet(`<h3>기록을 삭제할까요?</h3><p class="sub">삭제하면 되돌릴 수 없어요.</p><div class="row mt16"><button class="btn flat grow" data-a="sheetClose">취소</button><button class="btn pri grow" data-a="recDel" data-v="${t.dataset.v}">삭제</button></div>`, true);
-ACT.recDel = t => { S.records = S.records.filter(r => r.id !== t.dataset.v); save(); closeSheet(); toast('삭제했어요'); back(); };
+ACT.recDel = async t => {
+  const id = t.dataset.v;
+
+  try {
+    if (S.loggedIn && window.FS_CLOSET_DB) await window.FS_CLOSET_DB.removeRecord(id);
+
+    S.records = S.records.filter(r => r.id !== id);
+    save();
+
+    closeSheet();
+    toast('삭제했어요');
+    back();
+
+    console.log('분석 기록 Supabase 삭제 성공:', id);
+  } catch (error) {
+    console.error('분석 기록 Supabase 삭제 실패:', error);
+    alert('분석 기록을 서버에서 삭제하지 못했습니다. 다시 시도해 주세요.');
+  }
+};
 
 /* 피드백/직접 추가 공용 폼 */
 const CLOSET_PARTS = { 상의: ['가슴', '어깨', '소매', '총장', '허리'], 아우터: ['가슴', '어깨', '소매', '총장'], 하의: ['허리', '힙', '허벅지', '총장'], 원피스: ['가슴', '어깨', '허리', '총장'] };
@@ -369,7 +387,7 @@ const cbProdList = () => {
 window.cbShow = k => { const l = $('#cb-' + k); if (!l) return; l.className = 'ta-list'; l.hidden = false; l.innerHTML = k === 'b' ? cbBrandList() : cbProdList(); };
 const unsavedResult = () => { const t = stack.at(-1); return !!(t && t.v === 'result' && !(t.p && t.p.rid) && typeof CUR !== 'undefined' && CUR && !CUR.saved && !S.records.some(r => r.id === CUR.id)); };
 ACT.navLeave = () => { closeSheet(); const g = window._navGo; window._navGo = null; if (g) g(); };
-ACT.navSave = () => { closeSheet(); CUR.saved = true; delete CUR._draft; S.records.unshift(JSON.parse(JSON.stringify(CUR))); save(); const g = window._navGo; window._navGo = null; if (g) g(); };
+ACT.navSave = () => { closeSheet(); CUR.saved = true; delete CUR._draft; S.records.unshift(JSON.parse(JSON.stringify(CUR))); save(); cloudSaveRecord(S.records[0]); const g = window._navGo; window._navGo = null; if (g) g(); };
 document.addEventListener('click', e => { ['b', 'p'].forEach(k => { const l = $('#cb-' + k); if (l && !l.hidden && !e.target.closest('#cb-' + k) && e.target.id !== 'c-' + (k === 'b' ? 'b' : 'n')) l.hidden = true; }); });
 INP.cBq = t => { FB.brand = t.value; if (!FB.brandFree) { FB.brandId = null; FB.productId = null; FB.nameFree = false; cbShow('b'); } };
 INP.cNq = t => { FB.name = t.value; FB.productId = null; cbShow('p'); };
@@ -400,7 +418,14 @@ ACT.cSave = t => {
   if (id) S.closet = S.closet.map(c => c.id === id ? item : c); else S.closet.unshift(item);
   save(); toast('저장했어요'); back();
 };
-ACT.cDel = t => { const c = S.closet.find(x => x.id === t.dataset.v); (c?.photos || []).forEach(p => p.id && delPhoto(p.id)); if (c?.photoId) delPhoto(c.photoId); S.closet = S.closet.filter(x => x.id !== t.dataset.v); save(); toast('삭제했어요'); back(); };
+ACT.cDel = async t => {
+  const id = t.dataset.v, c = S.closet.find(x => x.id === id);
+  try {
+    if (S.loggedIn && window.FS_CLOSET_DB) await window.FS_CLOSET_DB.removeItem(id);   // 서버에 저장된 옷이면 DB에서도 삭제
+    (c?.photos || []).forEach(p => p.id && delPhoto(p.id)); if (c?.photoId) delPhoto(c.photoId);
+    S.closet = S.closet.filter(x => x.id !== id); save(); toast('삭제했어요'); back();
+  } catch (error) { console.error('옷 삭제 실패:', error); toast(error.message || '옷을 삭제하지 못했어요.'); }
+};
 
 /* ---------- 알림 (날짜별 · 종류 필터) ---------- */
 const NF_TABS = ['전체', '좋아요', '답글', '문의', '찜'], NF_TYPE = { like: '좋아요', reply: '답글', inquiry: '문의', wish: '찜' };

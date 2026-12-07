@@ -6,14 +6,97 @@
 const DATA_VER = '20261130211000'; // 빌드 시각: 예전 JSON·JS가 브라우저에 남아 새 파일과 섞이는 것을 막아요
 const DATA_FILES = { brands: 'data/brands.json', products: 'data/products.json', reviews: 'data/reviews.json' };
 async function fetchRaw() {
-  if (location.protocol === 'file:') {   // 파일을 더블클릭해 연 경우: 브라우저가 fetch로 로컬 JSON을 막으므로 data/bundle.js(같은 내용의 사본)를 읽어요
-    if (!window.FS_RAW) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'data/bundle.js?v=' + DATA_VER; sc.onload = ok; sc.onerror = () => no(new Error('data/bundle.js 없음 — python3 tools/build_bundle.py 실행')); document.head.appendChild(sc); });
+  const cfg = window.FS_CONFIG || {};
+  const baseUrl = (cfg.supabaseUrl || '').replace(/\/$/, '');
+  const anonKey = cfg.supabaseAnonKey || '';
+
+  // Supabase 설정이 있으면 브랜드와 상품은 DB에서 가져와요.
+  if (baseUrl && anonKey) {
+    const headers = {
+      apikey: anonKey,
+      Authorization: 'Bearer ' + anonKey
+    };
+
+    async function getSupabaseRows(table) {
+  const orderColumn = {
+    brands: 'brand_id',
+    products: 'product_id',
+    reviews: 'review_id'
+  }[table];
+
+  const allRows = [];
+  const pageSize = 1000;
+  let offset = 0;
+
+  while (true) {
+    const response = await fetch(
+      `${baseUrl}/rest/v1/${table}?select=*&order=${orderColumn}.asc`,
+      {
+        headers: {
+          ...headers,
+          Range: `${offset}-${offset + pageSize - 1}`,
+          'Range-Unit': 'items'
+        },
+        cache: 'no-store'
+      }
+    );
+
+    if (!response.ok) {
+      const message = await response.text();
+      throw new Error(
+        `${table} 데이터 조회 실패 (${response.status}): ${message}`
+      );
+    }
+
+    const rows = await response.json();
+    allRows.push(...rows);
+
+    if (rows.length < pageSize) break;
+
+    offset += pageSize;
+  }
+
+  return allRows;
+}
+
+    const [brands, products] = await Promise.all([
+      getSupabaseRows('brands'),
+      getSupabaseRows('products')
+    ]);
+
+    // 후기 데이터는 기존 JSON 파일을 유지해요.
+const reviews = await getSupabaseRows('reviews');
+
+    return { brands, products, reviews };
+  }
+
+  // Supabase 설정이 없으면 기존 JSON 방식으로 동작해요.
+  if (location.protocol === 'file:') {
+    if (!window.FS_RAW) {
+      await new Promise((ok, no) => {
+        const sc = document.createElement('script');
+        sc.src = 'data/bundle.js?v=' + DATA_VER;
+        sc.onload = ok;
+        sc.onerror = () => no(
+          new Error('data/bundle.js 없음 — python3 tools/build_bundle.py 실행')
+        );
+        document.head.appendChild(sc);
+      });
+    }
     return window.FS_RAW;
   }
+
   const out = {};
-  for (const [k, u] of Object.entries(DATA_FILES)) { const r = await fetch(u + '?v=' + DATA_VER, { cache: 'no-cache' }); if (!r.ok) throw new Error(u + ' ' + r.status); out[k] = await r.json(); }
+  for (const [k, u] of Object.entries(DATA_FILES)) {
+    const r = await fetch(u + '?v=' + DATA_VER, {
+      cache: 'no-cache'
+    });
+    if (!r.ok) throw new Error(u + ' ' + r.status);
+    out[k] = await r.json();
+  }
   return out;
 }
+
 const STYLES = ['캐주얼', '시티', '시티보이', '클래식', '에스닉', '걸리시', '고프코어', '미니멀', '프레피', '리조트', '레트로', '로맨틱', '스포티', '스트릿', '워크웨어'];
 /* 이미지: asset/ 폴더 (brands=브랜드 로고, kinds=상품 종류 사진, categories=카테고리 배너). 파일이 없거나 깨지면 onerror 로 이미지를 지워 "이미지" 자리표시가 그대로 보여요. */
 const IMG_ON = true;

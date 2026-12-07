@@ -399,3 +399,9 @@ size_chart 부위: 상의·아우터 `어깨 가슴 소매 총장` / 하의 `허
 - 저장 안 한 측정 결과에서 하단 메뉴 이동 시 확인창(저장하고/저장 안 하고/계속 보기)
 - 프리 사이즈는 입력할 사이즈 칸의 '프리' 칩으로 선택 (별도 스위치·문구 없음)
 - 프리 사이즈 피드백: 판정(잘 맞아요/대체로 맞아요/체형에 작을·클 수 있어요) + 어느 부위가 몇 cm 어떻게인지 + 입었을 때 체감 + 방향별 제안 + '비슷한 옷 보기' 버튼
+
+## 클라우드(Supabase) 연동
+
+- `js/config.js` 의 `supabaseUrl` · `supabaseAnonKey`(공개용 키만, 비밀 키 금지)가 채워져 있으면 브랜드·상품·후기는 DB에서, 비어 있으면 `data/*.json` 에서 읽어요.
+- 로그인(이메일): `js/auth.js`(클라이언트) · `js/auth-ui.js`(로그인·가입·비밀번호). 옷장 `js/closet-db.js`, 폴더 `js/folder-db.js`, 분석 기록 `js/records-db.js`.
+- 표·접근 규칙(RLS)은 `tools/supabase.sql`. 사진 분석(AI)은 `tools/worker.js` 를 Cloudflare Worker로 배포하고 `aiEndpoint` 에 주소를 넣어요.

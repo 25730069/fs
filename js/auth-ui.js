@@ -1,0 +1,242 @@
+/* ===== FitSense Supabase 인증 기능 ===== */
+(() => {
+  const auth = window.FS_AUTH;
+
+  if (!auth) {
+    console.error('Supabase 인증 연결을 찾을 수 없습니다.');
+    return;
+  }
+
+  function syncSession(session) {
+    const user = session?.user || null;
+
+    S.loggedIn = !!user;
+
+    if (user) {
+      const name =
+        user.user_metadata?.display_name ||
+        user.user_metadata?.name ||
+        user.email?.split('@')[0] ||
+        '핏센스 유저';
+
+      S.account = {
+        name,
+        email: user.email || '',
+        joined: S.account?.joined || today()
+      };
+
+      S.profile.nick = name;
+    } else {
+      S.account = null;
+    }
+
+    save();
+  }
+
+  // 로그인
+  ACT.doLogin = async () => {
+    const email = AU.email.trim();
+    const errors = {};
+
+    if (!email) errors.email = '이메일을 입력해 주세요';
+    else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      errors.email = '이메일 형식을 확인해 주세요';
+    }
+
+    if (!AU.pw) errors.pw = '비밀번호를 입력해 주세요';
+
+    if (Object.keys(errors).length) {
+      authFail(errors);
+      return;
+    }
+
+    const { data, error } = await auth.auth.signInWithPassword({
+      email,
+      password: AU.pw
+    });
+
+    if (error) {
+      authFail({ pw: '이메일 또는 비밀번호를 확인해 주세요' });
+      return;
+    }
+
+    syncSession(data.session);
+    toast(`${S.account.name}님, 환영해요`);
+    authDone();
+  };
+
+  // 회원가입
+  ACT.doSignup = async () => {
+    const name = AU.name.trim();
+    const email = AU.email.trim();
+    const errors = {};
+
+    if (name.length < 2) {
+      errors.name = '닉네임은 2자 이상 입력해 주세요';
+    }
+
+    if (!email) {
+      errors.email = '이메일을 입력해 주세요';
+    } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      errors.email = '이메일 형식을 확인해 주세요';
+    }
+
+    if (!pwOk(AU.pw)) {
+      errors.pw = `비밀번호는 ${PW_RULE}이어야 해요`;
+    }
+
+    if (!AU.pw2) {
+      errors.pw2 = '비밀번호를 한 번 더 입력해 주세요';
+    } else if (AU.pw !== AU.pw2) {
+      errors.pw2 = '비밀번호가 서로 달라요';
+    }
+
+    if (!AU.agree) {
+      errors.agree = '필수 약관에 동의해 주세요';
+    }
+
+    if (Object.keys(errors).length) {
+      authFail(errors);
+      return;
+    }
+
+    const { data, error } = await auth.auth.signUp({
+      email,
+      password: AU.pw,
+      options: {
+        data: { display_name: name },
+        emailRedirectTo: window.location.origin + window.location.pathname
+      }
+    });
+
+    if (error) {
+      toast(
+        error.message.includes('already registered')
+          ? '이미 가입된 이메일이에요. 로그인해 주세요'
+          : '회원가입에 실패했어요. 입력 정보를 확인해 주세요'
+      );
+      return;
+    }
+
+    if (data.session) {
+      syncSession(data.session);
+      toast(`${name}님, 가입을 환영해요`);
+      authDone();
+    } else {
+      toast('가입 확인 이메일을 확인해 주세요');
+      AU.mode = 'login';
+      AU.pw = '';
+      AU.pw2 = '';
+      reRender();
+    }
+  };
+
+  // 로그아웃
+  ACT.logout = async () => {
+    const { error } = await auth.auth.signOut();
+
+    if (error) {
+      toast('로그아웃에 실패했어요. 다시 시도해 주세요');
+      return;
+    }
+
+    syncSession(null);
+    toast('로그아웃했어요');
+    reRender();
+  };
+
+  // 비밀번호 변경
+  ACT.pwSave = async () => {
+    const user = window.FS_AUTH_STATE?.user;
+
+    const errorMessage =
+      !user?.email ? '로그인이 필요해요.' :
+      !pwOk(PW.n1) ? `새 비밀번호는 ${PW_RULE}이어야 해요.` :
+      PW.n1 !== PW.n2 ? '새 비밀번호가 서로 달라요.' : '';
+
+    if (errorMessage) {
+      PW.err = errorMessage;
+      reRender();
+      return;
+    }
+
+    const { error: verifyError } = await auth.auth.signInWithPassword({
+      email: user.email,
+      password: PW.cur
+    });
+
+    if (verifyError) {
+      PW.err = '현재 비밀번호가 맞지 않아요. 다시 확인해 주세요.';
+      reRender();
+      return;
+    }
+
+    const { error } = await auth.auth.updateUser({
+      password: PW.n1
+    });
+
+    if (error) {
+      PW.err = '비밀번호 변경에 실패했어요. 다시 시도해 주세요.';
+      reRender();
+      return;
+    }
+
+    toast('비밀번호를 변경했어요');
+    back();
+  };
+
+  // 개인정보 확인
+  ACT.pvOk = async () => {
+    const user = window.FS_AUTH_STATE?.user;
+
+    if (!user?.email) {
+      PV.err = '로그인이 필요해요.';
+      reRender();
+      return;
+    }
+
+    const { error } = await auth.auth.signInWithPassword({
+      email: user.email,
+      password: PV.pw
+    });
+
+    if (error) {
+      PV.err = '비밀번호가 맞지 않아요. 다시 확인해 주세요.';
+      reRender();
+      return;
+    }
+
+    PV.ok = true;
+    reRender();
+  };
+
+  // 로그인 상태 복원 및 변경 감지
+  auth.auth.onAuthStateChange((event, session) => {
+    if (
+      ['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)
+    ) {
+      syncSession(session);
+    }
+  });
+
+  
+
+window.FS_AUTH_READY.then(async session => {
+  syncSession(session);
+
+  if (session?.user && window.FS_CLOSET_DB) {
+    try {
+      const records = await window.FS_CLOSET_DB.loadRecords();
+      S.records = records;
+
+      console.log('분석 기록 불러오기 성공:', records.length);
+    } catch (e) {
+      console.error('분석 기록 불러오기 실패:', e);
+    }
+  }
+
+  reRender();
+});
+
+
+})();

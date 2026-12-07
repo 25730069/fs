@@ -125,10 +125,36 @@ INP.fn = t => { FN[t.dataset.k] = t.value; if (t.dataset.k === 'name') { const e
 ACT.fnColor = t => { FN.color = t.dataset.v; reRender(); };
 ACT.fnMood = t => { FN.mood = FN.mood === t.dataset.v ? '' : t.dataset.v; reRender(); };
 ACT.fnPub = () => { FN.pub = !FN.pub; reRender(); };
-ACT.fnNext = () => {
-  if (!FN.name.trim()) { toast('폴더 이름을 입력해 주세요'); return; }
-  const f = { id: 'F' + Date.now(), name: FN.name.trim(), desc: FN.desc.trim(), color: FN.color, mood: FN.mood, pub: FN.pub, items: [] };
-  (S.folders ||= []).push(f); save(); stack.pop(); go('folderpick', { id: f.id });
+ACT.fnNext = async () => {
+  if (!FN.name.trim()) {
+    toast('폴더 이름을 입력해 주세요');
+    return;
+  }
+
+  try {
+    if (!window.FS_FOLDER_DB) {
+      throw new Error('폴더 DB 연결을 찾을 수 없습니다.');
+    }
+
+    const f = await window.FS_FOLDER_DB.create({
+      name: FN.name.trim(),
+      desc: FN.desc.trim(),
+      color: FN.color,
+      mood: FN.mood,
+      pub: FN.pub
+    });
+
+    (S.folders ||= []).push(f);
+    save();
+
+    toast('폴더를 저장했어요');
+    stack.pop();
+    go('folderpick', { id: f.id });
+
+  } catch (error) {
+    console.error('폴더 생성 실패:', error);
+    toast(error.message || '폴더 저장에 실패했어요');
+  }
 };
 let FPQ = '', FPC = '전체';
 V.folderpick = p => {
@@ -142,13 +168,53 @@ V.folderpick = p => {
 };
 INP.fpq = t => { FPQ = t.value; reRender(); const i = $('#fp-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } };
 ACT.fpCat = t => { FPC = t.dataset.v; reRender(); };
-ACT.fpTog = t => { const f = S.folders.find(x => x.id === t.dataset.f), id = t.dataset.v; f.items = f.items.includes(id) ? f.items.filter(x => x !== id) : [...f.items, id]; save(); reRender(); };
+ACT.fpTog = async t => {
+  const f = S.folders.find(x => x.id === t.dataset.f);
+  const id = t.dataset.v;
+
+  if (!f) return;
+
+  const item = S.closet.find(c => c.id === id);
+
+  if (!item || !item.productId) {
+    toast('상품 정보가 없는 옷은 아직 폴더에 저장할 수 없어요.');
+    return;
+  }
+
+  const alreadyAdded = f.items.includes(item.id);
+
+  try {
+    if (alreadyAdded) {
+      await window.FS_FOLDER_DB.removeItem(
+        f.id,
+        item.productId
+      );
+
+      f.items = f.items.filter(x => x !== item.id);
+    } else {
+      await window.FS_FOLDER_DB.addItem(
+        f.id,
+        item.productId,
+        item.size || '',
+        item.memo || ''
+      );
+
+      f.items.push(item.id);
+    }
+
+    save();
+    reRender();
+  } catch (error) {
+    console.error('폴더 옷 저장 실패:', error);
+    toast(error.message || '폴더에 옷을 저장하지 못했어요.');
+  }
+};
 ACT.fpDone = t => { const id = t.dataset.v; FPQ = ''; FPC = '전체'; if (stack.at(-2) && stack.at(-2).v === 'myfolder') { back(); } else { stack.pop(); go('myfolder', { id }); } };
 let MFM = '';   // '' | 'sort' | 'rm'
 V.myfolder = p => {
   const f = S.folders.find(x => x.id === p.id); if (!f) return `${topbar('폴더')}${emptyHTML()}`;
   const its = f.items.map(id => S.closet.find(c => c.id === id)).filter(Boolean), sv = S.likes.folder || [];
-  return `${topbar('내 폴더', { right: `<button class="ib" data-a="mfDel" data-v="${f.id}" aria-label="폴더 삭제">${ico('close')}</button>` })}
+  return `${topbar('내 폴더', { right: `<span class="row" style="gap:6px"><button class="ib" data-a="mfEdit" data-v="${f.id}" aria-label="폴더 수정">✎</button><button class="ib" data-a="mfDel" data-v="${f.id}" aria-label="폴더 삭제">${ico('close')}</button></span>` })}
   <div class="fh c-${f.color}"><div class="row between"><span class="pl sm2">${f.pub ? '공개' : '비공개'}</span><button class="link" data-a="mfPub" data-v="${f.id}" style="text-decoration:none">${f.pub ? '비공개로' : '공개로'}</button></div><h1 class="disp" style="margin-top:14px">${br(f.name)}</h1>${f.desc ? `<p>${esc(f.desc)}</p>` : ''}<div class="pls">${plb('옷 ' + its.length)}</div></div>
   <div class="row between" style="padding:26px 20px 8px"><h3 class="h22">옷 ${its.length}</h3><span class="row" style="gap:8px"><button class="pl sm2 ${MFM === 'sort' ? 'dk' : ''}" data-a="mfMode" data-v="sort">순서 바꾸기</button><button class="pl sm2 ${MFM === 'rm' ? 'dk' : ''}" data-a="mfMode" data-v="rm">빼기</button></span></div>
   ${its.map((c, i) => { const pr = prodById[c.productId]; return `<div class="frw" style="align-items:center"><span class="ph" style="width:60px;height:74px;flex:none;border-radius:12px"><span>이미지</span>${pr ? pimg(pr.id) : ''}</span><span class="grow" style="min-width:0"><span class="bn6" style="display:block">${esc(c.brand || '')}</span><span style="display:block;font-size:14.5px">${esc(c.name || '')}</span><span class="sm" style="display:block;margin-top:5px;font-weight:${OVW[c.overall] || 600}">${esc(c.size)} · ${OVL[c.overall] || ''}</span></span>${MFM === 'sort' ? `<span class="row" style="gap:2px"><button class="ib" data-a="mfMove" data-f="${f.id}" data-v="${i}" data-d="-1" aria-label="위로" ${i === 0 ? 'disabled' : ''}>▲</button><button class="ib" data-a="mfMove" data-f="${f.id}" data-v="${i}" data-d="1" aria-label="아래로" ${i === its.length - 1 ? 'disabled' : ''}>▼</button></span>` : MFM === 'rm' ? `<button class="pl sm2" data-a="mfRm" data-f="${f.id}" data-v="${c.id}">빼기</button>` : ''}</div>`; }).join('') || '<div class="empty"><b class="en">아직 담은 옷이 없어요</b></div>'}
@@ -156,11 +222,174 @@ V.myfolder = p => {
 };
 ACT.mfMode = t => { MFM = MFM === t.dataset.v ? '' : t.dataset.v; reRender(); };
 ACT.mfAdd = t => { MFM = ''; go('folderpick', { id: t.dataset.v }); };
-ACT.mfPub = t => { const f = S.folders.find(x => x.id === t.dataset.v); f.pub = !f.pub; save(); reRender(); };
+/* ---------- 내 폴더 수정 ---------- */
+
+let FE = {
+  id: '',
+  name: '',
+  desc: ''
+};
+
+// 수정 버튼 클릭
+ACT.mfEdit = t => {
+  const f = S.folders.find(x => x.id === t.dataset.v);
+  if (!f) return;
+
+  FE = {
+    id: f.id,
+    name: f.name || '',
+    desc: f.desc || ''
+  };
+
+  go('folderedit', { id: f.id });
+};
+
+// 수정 화면
+V.folderedit = () => {
+  return `${topbar('폴더 수정', { left: 'back' })}
+  <div class="pad">
+
+    <div class="field">
+      <label class="f" for="fe-name">폴더 이름</label>
+      <input
+        id="fe-name"
+        class="inp rnd"
+        maxlength="20"
+        data-i="fe"
+        data-k="name"
+        value="${esc(FE.name)}"
+        placeholder="폴더 이름을 입력해 주세요"
+      >
+    </div>
+
+    <div class="field">
+      <label class="f" for="fe-desc">한 줄 소개</label>
+      <input
+        id="fe-desc"
+        class="inp rnd"
+        maxlength="50"
+        data-i="fe"
+        data-k="desc"
+        value="${esc(FE.desc)}"
+        placeholder="폴더를 소개해 주세요"
+      >
+    </div>
+
+  </div>
+
+  <div class="dock">
+    <button class="btn pri full" data-a="mfEditSave">
+      수정 완료
+    </button>
+  </div>`;
+};
+
+// 입력값 반영
+INP.fe = t => {
+  FE[t.dataset.k] = t.value;
+};
+
+// 수정 내용 저장
+ACT.mfEditSave = async () => {
+  const f = S.folders.find(x => x.id === FE.id);
+
+  if (!f) {
+    toast('폴더를 찾을 수 없어요');
+    return;
+  }
+
+  if (!FE.name.trim()) {
+    toast('폴더 이름을 입력해 주세요');
+    return;
+  }
+
+  try {
+    await window.FS_FOLDER_DB.update(f.id, {
+      name: FE.name.trim(),
+      desc: FE.desc.trim()
+    });
+
+    // 화면에 표시되는 폴더 정보도 갱신
+    f.name = FE.name.trim();
+    f.desc = FE.desc.trim();
+
+    save();
+
+    toast('폴더를 수정했어요');
+    back();
+
+  } catch (error) {
+    console.error('폴더 수정 실패:', error);
+    toast(error.message || '폴더 수정에 실패했어요');
+  }
+};
+ACT.mfPub = async t => {
+  const f = S.folders.find(x => x.id === t.dataset.v);
+  if (!f) return;
+
+  const nextPub = !f.pub;
+
+  try {
+    await window.FS_FOLDER_DB.update(f.id, {
+      pub: nextPub
+    });
+
+    f.pub = nextPub;
+
+    save();
+    reRender();
+
+    toast(nextPub ? '폴더를 공개했어요' : '폴더를 비공개로 변경했어요');
+  } catch (error) {
+    console.error('폴더 공개 설정 실패:', error);
+    toast(error.message || '공개 설정을 변경하지 못했어요.');
+  }
+};
 ACT.mfMove = t => { const f = S.folders.find(x => x.id === t.dataset.f), i = +t.dataset.v, j = i + +t.dataset.d; if (j < 0 || j >= f.items.length) return; [f.items[i], f.items[j]] = [f.items[j], f.items[i]]; save(); reRender(); };
-ACT.mfRm = t => { const f = S.folders.find(x => x.id === t.dataset.f); f.items = f.items.filter(x => x !== t.dataset.v); save(); reRender(); };
+ACT.mfRm = async t => {
+  const f = S.folders.find(x => x.id === t.dataset.f);
+  if (!f) return;
+
+  const closetItem = S.closet.find(c => c.id === t.dataset.v);
+  if (!closetItem) return;
+
+  try {
+    await window.FS_FOLDER_DB.removeItem(
+      f.id,
+      closetItem.productId
+    );
+
+    f.items = f.items.filter(x => x !== closetItem.id);
+
+    save();
+    reRender();
+
+    toast('폴더에서 옷을 뺐어요');
+  } catch (error) {
+    console.error('폴더 옷 삭제 실패:', error);
+    toast(error.message || '옷을 삭제하지 못했어요.');
+  }
+};
 ACT.mfDel = t => sheet(`<h3>이 폴더를 삭제할까요?</h3><p class="sub">폴더만 삭제되고 옷은 내 옷장에 남아요.</p><div class="row mt16"><button class="btn flat grow" data-a="sheetClose">취소</button><button class="btn pri grow" data-a="mfDelDo" data-v="${t.dataset.v}">삭제</button></div>`, true);
-ACT.mfDelDo = t => { S.folders = S.folders.filter(x => x.id !== t.dataset.v); save(); closeSheet(); MFM = ''; back(); };
+ACT.mfDelDo = async t => {
+  const id = t.dataset.v;
+
+  try {
+    await window.FS_FOLDER_DB.remove(id);
+
+    S.folders = S.folders.filter(x => x.id !== id);
+
+    save();
+    closeSheet();
+    MFM = '';
+    back();
+
+    toast('폴더를 삭제했어요');
+  } catch (error) {
+    console.error('폴더 삭제 실패:', error);
+    toast(error.message || '폴더를 삭제하지 못했어요.');
+  }
+};
 
 /* ---------- 사진 첨부 (옷 추가·수정 공용, 후기에도 보여요) ---------- */
 const phList = () => { const t = stack.at(-1); return t && t.v === 'closetAdd' && !t.p.id && !t.p.full ? CA.photos : FM && FM.photos; };
@@ -201,11 +430,64 @@ ACT.caPub = () => { CA.pub = !CA.pub; reRender(); };
 ACT.caFree = () => { AC_RESET(); FB = newFB(); FB.reqColor = true; go('closetAdd', { full: 1 }); };
 ACT.caFolder = () => sheet(`<h3>폴더에 넣기</h3><div class="list" style="margin:8px -16px 0"><button class="li" data-a="caFolderSet" data-v="" style="padding:14px 16px"><b class="sm">선택 안 함</b></button>${(S.folders || []).map(f => `<button class="li" data-a="caFolderSet" data-v="${f.id}" style="padding:14px 16px"><b class="sm">${esc(f.name)}</b></button>`).join('')}</div>`);
 ACT.caFolderSet = t => { CA.folder = t.dataset.v; closeSheet(); reRender(); };
-ACT.caSave = () => {
-  const p = prodById[CA.pid]; if (!p || !CA.size) return;
-  const item = { ...newFB(p.c), brandId: p.b, brand: brandById[p.b].n, productId: p.id, name: p.n, color: (p.col && p.col[0]) || '기타', size: CA.size, overall: { 작아요: '작음', 맞아요: '정핏', 커요: '여유' }[CA.fit], pub: CA.pub, photos: CA.photos.map(x => ({ ...x })), id: 'C' + Date.now(), date: today() };
-  S.closet.unshift(item); const f = (S.folders || []).find(x => x.id === CA.folder); if (f) f.items.push(item.id);
-  save(); toast('옷장에 담았어요'); back();
+ACT.caSave = async () => {
+  const p = prodById[CA.pid];
+  if (!p || !CA.size) return;
+
+  let item = {
+    ...newFB(p.c),
+    brandId: p.b,
+    brand: brandById[p.b].n,
+    productId: p.id,
+    name: p.n,
+    color: (p.col && p.col[0]) || '기타',
+    size: CA.size,
+    overall: { 작아요: '작음', 맞아요: '정핏', 커요: '여유' }[CA.fit],
+    pub: CA.pub,
+    photos: (CA.photos || []).map(x => ({ ...x })),
+    id: 'C' + Date.now(),
+    date: today()
+  };
+
+  const f = (S.folders || []).find(x => x.id === CA.folder);
+
+  try {
+    // 1. Supabase 옷장 테이블에 저장
+    if (!window.FS_CLOSET_DB) {
+      throw new Error('옷장 DB 연결을 찾을 수 없습니다.');
+    }
+
+    const savedItem = await window.FS_CLOSET_DB.saveItem(item);
+
+    item = {
+      ...item,
+      ...savedItem,
+      brandId: item.brandId
+    };
+
+    // 2. 선택한 폴더에도 저장
+    if (f) {
+      await window.FS_FOLDER_DB.addItem(
+        f.id,
+        item.productId,
+        item.size || '',
+        item.memo || ''
+      );
+
+      f.items.push(item.id);
+    }
+
+    // 3. 화면에 옷장 데이터 반영
+    S.closet.unshift(item);
+
+    save();
+    toast('옷장에 담았어요');
+    back();
+
+  } catch (error) {
+    console.error('옷 추가 및 폴더 저장 실패:', error);
+    toast(error.message || '옷을 저장하지 못했어요.');
+  }
 };
 
 /* ---------- 마이 ---------- */
@@ -515,14 +797,77 @@ ACT.fmPart = t => { const p = t.dataset.p, v = t.dataset.v; if (FM.parts[p] === 
 ACT.fmTag = t => { const g = t.dataset.v; FM.memo = FM.memo.includes(g) ? FM.memo.replace(g, '').replace(/^[\s,·]+|[\s,·]+$/g, '').replace(/\s*[,·]\s*[,·]\s*/g, ', ') : (FM.memo.trim() ? FM.memo.trim() + ', ' : '') + g; reRender(); };
 ACT.fmFolder = () => sheet(`<h3>폴더에 넣기</h3><div class="list" style="margin:8px -16px 0"><button class="li" data-a="fmFolderSet" data-v="" style="padding:14px 16px"><b class="sm">선택 안 함</b></button>${(S.folders || []).map(f => `<button class="li" data-a="fmFolderSet" data-v="${f.id}" style="padding:14px 16px"><b class="sm">${esc(f.name)}</b></button>`).join('')}</div>`);
 ACT.fmFolderSet = t => { FM.folder = t.dataset.v; closeSheet(); reRender(); };
-ACT.fmSave = () => {
-  if (!FM.brand.trim() && !FM.name.trim()) { toast('브랜드나 상품명을 하나는 입력해 주세요'); return; }
-  if (!FM.size.trim()) { toast('산 사이즈를 골라 주세요'); return; }
-  const mp = matchProd(), old = FM.id && S.closet.find(c => c.id === FM.id);
-  const item = { ...(old || newFB(FM.cat)), cat: FM.cat, brand: FM.brand.trim(), brandId: mp ? mp.b : null, name: FM.name.trim(), productId: mp ? mp.id : null, color: FM.color || '기타', size: FM.size.trim(), overall: { 작아요: '작음', 맞아요: '정핏', 커요: '여유' }[FM.fit], parts: { ...FM.parts }, photos: (FM.photos || []).map(x => ({ ...x })), pub: !!(mp && FM.pub), memo: FM.memo.trim(), id: FM.id || 'C' + Date.now(), date: old ? old.date : today() };
-  if (old) S.closet = S.closet.map(c => c.id === item.id ? item : c); else S.closet.unshift(item);
-  (S.folders || []).forEach(f => { f.items = f.items.filter(x => x !== item.id); }); const f = (S.folders || []).find(x => x.id === FM.folder); if (f) f.items.push(item.id);
-  save(); toast('저장했어요'); FM = null; back();
+ACT.fmSave = async () => {
+  if (!FM.brand.trim() && !FM.name.trim()) {
+    toast('브랜드나 상품명을 하나는 입력해 주세요');
+    return;
+  }
+
+  if (!FM.size.trim()) {
+    toast('산 사이즈를 골라 주세요');
+    return;
+  }
+
+  const mp = matchProd();
+  const old = FM.id && S.closet.find(c => c.id === FM.id);
+
+  let item = {
+    ...(old || newFB(FM.cat)),
+    cat: FM.cat,
+    brand: FM.brand.trim(),
+    brandId: mp ? mp.b : null,
+    name: FM.name.trim(),
+    productId: mp ? mp.id : null,
+    color: FM.color || '기타',
+    size: FM.size.trim(),
+    overall: { 작아요: '작음', 맞아요: '정핏', 커요: '여유' }[FM.fit],
+    parts: { ...FM.parts },
+    photos: (FM.photos || []).map(x => ({ ...x })),
+    pub: !!(mp && FM.pub),
+    memo: FM.memo.trim(),
+    id: FM.id || 'C' + Date.now(),
+    date: old ? old.date : today()
+  };
+
+  try {
+    // Supabase에 옷 정보 저장
+    if (!window.FS_CLOSET_DB) {
+      throw new Error('옷장 DB 연결을 찾을 수 없습니다.');
+    }
+
+    const savedItem = await window.FS_CLOSET_DB.saveItem(item);
+
+    // Supabase에서 받은 실제 ID 반영
+    item = {
+      ...item,
+      ...savedItem,
+      brandId: item.brandId
+    };
+
+    // 화면의 옷장 데이터 갱신
+    if (old) {
+      S.closet = S.closet.map(c => c.id === old.id ? item : c);
+    } else {
+      S.closet.unshift(item);
+    }
+
+    // 기존 폴더 연결 유지
+    (S.folders || []).forEach(f => {
+      f.items = f.items.filter(x => x !== old?.id && x !== item.id);
+    });
+
+    const f = (S.folders || []).find(x => x.id === FM.folder);
+    if (f) f.items.push(item.id);
+
+    save();
+    toast('저장했어요');
+    FM = null;
+    back();
+
+  } catch (error) {
+    console.error('옷장 저장 실패:', error);
+    toast('옷 저장에 실패했어요. 다시 시도해 주세요');
+  }
 };
 
 const reviewWithProd = r => { const q = prodById[r.p]; return `<div class="rvw6">${q ? `<button class="rvp6" data-a="openProduct" data-v="${q.id}"><span class="ph" style="width:44px;height:52px;flex:none;border-radius:10px"><span>이미지</span>${pimg(q.id)}</span><span class="grow" style="min-width:0;text-align:left"><span class="bn6" style="display:block">${esc(brandById[q.b].n)}</span><span class="ellip" style="display:block;font-size:14px">${esc(q.n)}</span></span><span class="rvgo6">상품 보기 ›</span></button>` : ''}${reviewCard(r)}</div>`; };
@@ -749,7 +1094,7 @@ authDone = function () {
 };
 
 /* ---------- 로그인 · 회원가입 화면 (입력칸 바로 아래 오류 안내 · 비밀번호 표시 · 조건 체크 · Enter로 제출) ---------- */
-const AUID = { uid: 'au-u', name: 'au-n', email: 'au-e', pw: 'au-p', pw2: 'au-p2' };
+const AUID = { name: 'au-n', email: 'au-e', pw: 'au-p', pw2: 'au-p2' };
 const TAKEN_UIDS = ['admin', 'fitsense', 'test', 'user', 'guest', 'master', 'root', 'support', 'demo', 'sizeking', 'minji', 'hana123', 'jiwoo', 'seoyun', 'dohyun'];   /* 데모용: 이미 쓰는 아이디. Supabase를 연결하면 DB에서 중복을 확인해요 */
 const UID_RE = /^[a-z][a-z0-9_]{3,15}$/, UID_MSG = '아이디는 영문 소문자로 시작하는 4~16자(영문·숫자·_)예요';
 const uidTaken = u => TAKEN_UIDS.includes(u) || (S.account && S.account.uid === u);
@@ -765,9 +1110,8 @@ V.auth = () => {
   <p class="sub">${su ? '내 몸에 맞는 사이즈를 찾고, 같은 체형의 후기를 만나보세요.' : '로그인하면 후기·댓글을 남기고 내 정보를 이어서 볼 수 있어요.'}</p>
   <div class="mt16">${segHTML(['로그인', '회원가입'], su ? '회원가입' : '로그인', 'auMode')}</div>
   <form class="mt16" onsubmit="return false" novalidate>
-  ${su ? authF('uid', '아이디', 'text', '영문 소문자·숫자 4~16자', { chk: true, ac: 'username', extra: 'maxlength="16" autocapitalize="off" spellcheck="false"' }) : authF('uid', '아이디', 'text', '아이디 또는 이메일', { ac: 'username', extra: 'autocapitalize="off" spellcheck="false"' })}
   ${su ? authF('name', '닉네임', 'text', '2~12자', { extra: 'maxlength="12"', ac: 'nickname' }) : ''}
-  ${su ? authF('email', '이메일', 'email', 'name@email.com', { ac: 'email', extra: 'inputmode="email"' }) : ''}
+  ${authF('email', '이메일', 'email', 'name@email.com', { ac: 'email', extra: 'inputmode="email"' })}
   ${authF('pw', '비밀번호', 'password', su ? '영문·특수문자 포함 8자 이상' : '비밀번호', { tog: true, ac: su ? 'new-password' : 'current-password' })}
   ${su ? pwRulesHTML(AU.pw) : ''}
   ${su ? authF('pw2', '비밀번호 확인', 'password', '비밀번호를 한 번 더 입력', { tog: true, ac: 'new-password' }) : ''}
@@ -781,7 +1125,7 @@ V.auth = () => {
 V.login = V.auth; V.signup = V.auth;
 ACT.goLogin = () => { closeSheet(); AU = newAU(); AU.err = {}; AU.show = false; go('login'); };
 ACT.goSignup = () => { AU = newAU(); AU.err = {}; AU.show = false; AU.mode = 'signup'; go('login'); };
-ACT.auMode = t => { const keep = AU.uid, next = AU.next; AU = newAU(); AU.err = {}; AU.show = false; AU.uid = keep; AU.next = next; AU.mode = t.dataset.v === '회원가입' ? 'signup' : 'login'; reRender(); };
+ACT.auMode = t => { const keep = AU.email, next = AU.next; AU = newAU(); AU.err = {}; AU.show = false; AU.email = keep; AU.next = next; AU.mode = t.dataset.v === '회원가입' ? 'signup' : 'login'; reRender(); };
 ACT.auShow = t => { AU.show = !AU.show; const k = (t && t.dataset && t.dataset.k) || 'pw'; reRender(); const i = $('#' + AUID[k]); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } };
 INP.au = t => {
   const k = t.dataset.k;
