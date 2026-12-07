@@ -165,10 +165,14 @@ function buildAnalysis(d) {
   const free = !!d.free || (source === 'ai' && !!(d.aiChart && d.aiChart.free)) || (source === 'product' && Object.keys(given).length === 1);
   if (d.free && source === 'manual') given = { M: typed };
   const { chart, ex } = free ? { chart: given, ex: {} } : fullChart(cat, given);
+  if (source === 'manual' && !free && (d.avail || []).length) {   // 한 사이즈만 입력해도 '이 옷에 있는 사이즈'를 알려 주면 그 사이즈만 추천해요
+    const keep = new Set([...d.avail, ...Object.keys(given)]);
+    Object.keys(chart).forEach(z => { if (!keep.has(z)) { delete chart[z]; delete ex[z]; } });
+  }
   const bv = bodyVals(S.body), pref = S.body?.pref || '기본 핏', pi = persInfo(), rec = recommend(cat, chart, bv, pref, fitShift(prod, pi.shift));
   return {
     id: 'A' + Date.now(), date: today(), cat, brandId: d.brandId, brandName: d.brandId ? brandById[d.brandId].n : (d.brandText || '직접 입력'),
-    free, productId: d.productId || null, productName: prod ? prod.n : (d.name || ''), photoType: '사이즈표', link: d.link || '', hasPhoto: !!d.photo, source, chart, ex,
+    free, alias: (source === 'ai' && d.aiChart && d.aiChart.alias) || null, productId: d.productId || null, productName: prod ? prod.n : (d.name || ''), photoType: '사이즈표', link: d.link || '', hasPhoto: !!d.photo, source, chart, ex,
     sel: rec.best, rec: rec.best, gap: rec.gap, body: { ...S.body }, pref, pers: { ...pi, shift: fitShift(prod, pi.shift) }, corrected: false, fb: null
   };
 }

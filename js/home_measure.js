@@ -180,9 +180,10 @@ ACT.goLikes = () => { if (stack.at(-1).v !== 'likes') go('likes'); };
 
 /* ---------- 사이즈 측정 ---------- */
 let M = null;
-const newM = (step = 1) => ({ step, cat: '상의', brandId: null, brandFree: false, brandText: '', productId: null, name: '', link: '', photo: null, photoId: null, imgs: [], size: 'M', free: false, rows: {}, touched: false, open: false });
+const newM = (step = 1) => ({ step, cat: '상의', brandId: null, brandFree: false, brandText: '', productId: null, name: '', link: '', photo: null, photoId: null, imgs: [], size: 'M', avail: [], linkInfo: null, linkChart: null, linkBusy: false, free: false, rows: {}, touched: false, open: false });
 const mRows = () => PARTS[M.cat].filter(p => M.rows[p] !== undefined && M.rows[p] !== '').length;
-function mReady() { return !!(M.brandId || M.brandFree || M.brandText.trim()) && !!(M.photo || M.productId || mRows() >= 2); }
+const linkOk = () => /^https?:\/\/[^\s]+\.[^\s]+$/i.test((M.link || '').trim());
+function mReady() { return !!(M.brandId || M.brandFree || M.brandText.trim()) && !!(M.photo || M.productId || mRows() >= 2 || (M.linkChart && Object.keys(M.linkChart).length) || (typeof AI !== 'undefined' && AI.on() && linkOk())); }
 const stepper = s => `<div class="stepper"><button class="${s === 1 ? 'on' : 'done'}" data-a="mStep" data-v="1">1 사이즈 입력</button><button class="${s === 2 ? 'on' : ''}" data-a="mStep" data-v="2">2 옷 입력</button><div>3 결과</div></div>`;
 V.measure = () => {
   if (!M) M = newM();
@@ -208,9 +209,9 @@ V.measure = () => {
   <div class="field"><div class="row between" style="margin-bottom:5px"><label class="f" style="margin:0">상품 이미지 <button class="info" data-a="imgInfo" aria-label="상품 이미지는 어떻게 올리나요?">i</button></label><span class="pill gray">선택</span></div>
     <div class="phgrid">${(M.imgs || []).map(x => `<div class="phi"><img src="${x.src}" alt="상품 이미지"><button data-a="mImgDel" data-v="${x.id}" aria-label="삭제">×</button></div>`).join('')}${(M.imgs || []).length < 5 ? `<label class="phi add" for="mimgs"><span>${ico('plus', 'ico')}<br>이미지 첨부</span></label>` : ''}</div>
     <input id="mimgs" type="file" accept="image/*" multiple hidden data-c="mImgs"></div>
-  <div class="field"><label class="f" for="mlink">상품 페이지 링크 <span class="mute b sm">선택</span></label><input id="mlink" class="inp" inputmode="url" data-i="mM" data-k="link" value="${esc(M.link)}" placeholder="https://…  붙여넣기"></div>
+  <div class="field"><label class="f" for="mlink">상품 페이지 링크 <span class="mute b sm">선택 · 상품명과 사이즈표를 자동으로 읽어요</span></label><div class="row" style="gap:8px"><input id="mlink" class="inp grow" inputmode="url" data-i="mM" data-k="link" value="${esc(M.link)}" placeholder="https://…  붙여넣기"><button class="btn s flat" data-a="mLinkGo" ${M.linkBusy ? 'disabled' : ''} style="flex:none">${M.linkBusy ? '읽는 중' : '불러오기'}</button></div><div id="mlink-st" class="xs mute" style="margin-top:6px" role="status">${linkStatusHTML()}</div></div>
   <div class="acc field"><button data-a="mOpen" aria-expanded="${M.open}"><span>상세 실측 직접 입력</span><span>${M.open ? '−' : '+'}</span></button>
-    ${M.open ? `<div class="in"><div class="mdwrap">${measureSVG(M.cat)}</div><label class="f">입력할 사이즈</label><div class="chips mb8" style="margin-bottom:12px">${chipsHTML([...SZ, '프리'], M.free ? '프리' : M.size, 'mSize')}</div><div class="grid2">${partsByNum(M.cat).map(p => `<div><label class="f" for="r-${p}">${nbTag(M.cat, p)}${p}${['가슴', '허리', '힙', '허벅지'].includes(p) ? ' (둘레)' : ''}</label><div class="unit"><input id="r-${p}" class="inp num" inputmode="decimal" data-i="mRow" data-k="${p}" value="${esc(M.rows[p] ?? '')}" placeholder="cm"><i>cm</i></div></div>`).join('')}</div></div>` : ''}</div>
+    ${M.open ? `<div class="in"><div class="mdwrap">${measureSVG(M.cat)}</div><label class="f">입력할 사이즈</label><div class="chips mb8" style="margin-bottom:12px">${chipsHTML([...SZ, '프리'], M.free ? '프리' : M.size, 'mSize')}</div>${M.free ? '' : `<label class="f">이 옷에 있는 사이즈 <span class="mute b sm">선택 · 한 사이즈만 넣을 때 알려 주세요</span></label><div class="chips mb8" style="margin-bottom:12px">${SZ.map(z => `<button class="chip ${(M.avail || []).includes(z) ? 'on' : ''}" data-a="mAvail" data-v="${z}" aria-pressed="${(M.avail || []).includes(z)}">${z}</button>`).join('')}</div>`}<div class="grid2">${partsByNum(M.cat).map(p => `<div><label class="f" for="r-${p}">${nbTag(M.cat, p)}${p}${['가슴', '허리', '힙', '허벅지'].includes(p) ? ' (둘레)' : ''}</label><div class="unit"><input id="r-${p}" class="inp num" inputmode="decimal" data-i="mRow" data-k="${p}" value="${esc(M.rows[p] ?? '')}" placeholder="cm"><i>cm</i></div></div>`).join('')}</div></div>` : ''}</div>
   `}</div>
   <div class="dock"><button id="mgo" class="btn pri full" data-a="mGo" ${mReady() ? '' : 'disabled'}>사이즈 분석하기</button></div>`;
 };
@@ -222,6 +223,7 @@ const mUpdate = () => { const g = $('#mgo'); if (g) g.disabled = !mReady(); };
 ACT.mCat = t => { M.cat = t.dataset.v; M.productId = null; M.rows = {}; M.touched = false; reRender(); };
 ACT.mSimilar = () => { const A = CUR || {}; PL = newPL({ c: A.cat || M.cat, fo: !!S.body }); go('plist'); };
 ACT.mOpen = () => { M.open = !M.open; reRender(); };
+ACT.mAvail = t => { const z = t.dataset.v, a = M.avail || (M.avail = []); M.avail = a.includes(z) ? a.filter(x => x !== z) : [...a, z]; reRender(); };
 ACT.mSize = t => { const v = t.dataset.v; M.free = v === '프리'; M.size = M.free ? 'M' : v; if (M.productId && !M.touched) fillFromProduct(); reRender(); };
 ACT.mPhotoDel = () => { if (M.photoId) delPhoto(M.photoId); M.photo = null; M.photoId = null; reRender(); };
 ACT.photoInfo = () => sheet(`<h3>사이즈표는 이렇게 올려요</h3><div class="list" style="margin:8px -16px 0">
@@ -235,7 +237,30 @@ ACT.imgInfo = () => sheet(`<h3>상품 이미지는 이렇게 올려요</h3><div 
   <button class="btn pri full mt16" data-a="sheetClose">확인</button>`);
 CHG.mImgs = t => { const fs = [...t.files].slice(0, 5 - (M.imgs || []).length); M.imgs = M.imgs || []; let n = fs.length; if (!n) return; fs.forEach(f => readPhoto(f, 900, d => { if (d) M.imgs.push({ id: addPhoto('상품 이미지', d), src: d }); if (--n === 0) { save(); reRender(); } })); t.value = ''; };
 ACT.mImgDel = t => { const i = (M.imgs || []).findIndex(x => x.id === t.dataset.v); if (i >= 0) { delPhoto(M.imgs[i].id); M.imgs.splice(i, 1); } reRender(); };
-INP.mM = t => { M[t.dataset.k] = t.value; };
+INP.mM = t => { M[t.dataset.k] = t.value; if (t.dataset.k === 'link' && M.linkInfo && M.linkInfo.url !== t.value.trim()) { M.linkInfo = null; M.linkChart = null; const e = $('#mlink-st'); if (e) e.textContent = ''; mUpdate(); } };
+/* 링크 불러오기: 상품명·브랜드를 채우고, 사이즈표를 읽으면 그걸로 분석해요. 못 읽어도 링크는 기록에 남아요 */
+function linkStatusHTML() {
+  const i = M.linkInfo; if (M.linkBusy) return '상품 페이지를 읽는 중이에요… (최대 30초)'; if (!i) return '';
+  const nm = i.name ? `“${esc(i.name)}” ` : '';
+  if (i.status === 'ok') return `✓ ${nm}· 사이즈표를 읽었어요 (${Object.keys(M.linkChart || {}).join(' · ')})`;
+  if (i.status === 'no_chart') return `${nm}상품명만 가져왔어요. 사이즈표는 못 읽었어요 · 사이즈표 사진을 올리거나 직접 입력해 주세요`;
+  if (i.status === 'blocked') return '이 사이트는 페이지를 열 수 없었어요. 링크는 기록에 저장해 둘게요 · 사이즈표 사진을 올리거나 직접 입력해 주세요';
+  if (i.status === 'bad_url') return '링크 주소를 확인해 주세요 (https:// 로 시작해야 해요)';
+  return esc(i.msg || '링크를 읽지 못했어요');
+}
+function applyLink(r, url) {
+  M.linkInfo = { status: r.status, name: r.name, brand: r.brand, url }; M.linkChart = r.status === 'ok' ? r.chart : null;
+  if (r.name && !M.name.trim()) M.name = r.name.slice(0, 60);
+  if (r.brand && !M.brandId && !M.brandText.trim()) { const b = BR.find(x => x.n === r.brand || (x.en && x.en.toLowerCase() === r.brand.toLowerCase())); if (b) { M.brandId = b.id; M.brandText = b.n; } else { M.brandText = r.brand; M.brandFree = true; } }
+}
+ACT.mLinkGo = async () => {
+  const url = (M.link || '').trim(); if (!linkOk()) { M.linkInfo = { status: 'bad_url', url }; reRender(); return; }
+  if (!AI.on()) { M.linkInfo = { status: 'error', url, msg: '분석 서버가 연결되어 있지 않아요 · 링크는 기록에 저장돼요' }; reRender(); return; }
+  M.linkBusy = true; M.linkInfo = null; reRender(); const snap = M;
+  try { applyLink(await AI.readLink(url, snap.cat), url); }
+  catch (e) { snap.linkInfo = { status: 'error', url, msg: e.message + ' · 링크는 기록에 저장돼요' }; }
+  snap.linkBusy = false; if (M === snap) reRender();
+};
 INP.mRow = t => { M.rows[t.dataset.k] = t.value; M.touched = true; mUpdate(); };
 CHG.mPhoto = t => { const f = t.files[0]; if (f) readPhoto(f, 900, d => { if (!d) return; if (M.photoId) delPhoto(M.photoId); M.photo = d; M.photoId = addPhoto('사이즈표', d); save(); reRender(); }); };
 function fillFromProduct() { const p = prodById[M.productId]; M.rows = {}; if (p?.ch?.[M.size]) PARTS[M.cat].forEach(k => { if (p.ch[M.size][k] != null) M.rows[k] = p.ch[M.size][k]; }); }
@@ -296,7 +321,7 @@ V.result = p => {
   <div class="rs">
   <div class="rs-prod"><span class="ph"><span>이미지</span>${pr ? pimg(pr.id) : ''}</span><span><span class="xs mute" style="display:block">${esc(A.brandName)}</span><span class="sm">${esc(A.productName || A.cat)}</span></span></div>
   <h1 class="rs-h">${tx.head}</h1>${tx.sub ? `<div class="rs-s">${esc(tx.sub).replace(/\n/g, '<br>')}</div>` : ''}${tx.tip ? `<div class="rs-s" style="margin-top:6px"><b>${esc(tx.tip)}</b></div>` : ''}${tx.similar ? `<button class="btn pri full" style="margin-top:14px" data-a="mSimilar">내 체형에 맞는 비슷한 옷 보기</button>` : ''}
-  <div class="rs-m">${o.bv.h} · ${o.bv.w} · ${esc(A.pref)}${A.corrected ? ' · 실측 수정' : ''}</div>
+  <div class="rs-m">${o.bv.h} · ${o.bv.w} · ${esc(A.pref)}${A.corrected ? ' · 실측 수정' : ''}</div>${A.alias ? `<div class="rs-m" style="margin-top:-8px">사이즈표 표기 · ${Object.entries(A.alias).map(([z, l]) => `${z}=${esc(l)}`).join(' · ')}</div>` : ''}
   <div class="szrow" id="szc" style="grid-template-columns:repeat(${o.per.length},minmax(0,1fr))">${o.per.map(x => `<button class="szbox ${x.s === sel ? 'on' : ''} ${x.s === o.best ? 'best' : ''}" data-a="rSize" data-v="${x.s}" aria-pressed="${x.s === sel}"><b>${o.single ? '프리' : x.s}</b><i>${sizeLabel(o, x)}</i></button>`).join('')}</div>
   <h2 class="rs-t">${o.single ? '프리 사이즈' : sel} 부위별</h2><div class="plist">${ev.rows.map(partRowHTML).join('')}</div>
   ${neigh.length ? `<h2 class="rs-t">다른 사이즈</h2>${neigh.map(n => `<div class="nrow2"><b>${n.s}</b><span>${n.head}${n.sub ? `<span class="xs mute" style="display:block">${n.sub}</span>` : ''}</span></div>`).join('')}` : ''}

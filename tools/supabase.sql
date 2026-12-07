@@ -140,3 +140,20 @@ create policy "내 알림만 읽기" on public.notifications for select using (u
 create policy "내 알림만 수정" on public.notifications for update using (user_id = auth.uid());
 create policy "내 알림만 삭제" on public.notifications for delete using (user_id = auth.uid());
 -- (알림 만들기는 서버 함수/트리거로 하고, 브라우저에서 직접 넣지 못하게 insert 정책은 만들지 않아요)
+
+-- ============ 분석 기록 (js/closet-db.js · js/records-db.js 가 사용) ============
+create table if not exists public.measurement_records (
+  id          uuid primary key default gen_random_uuid(),
+  owner_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  record_id   text not null,
+  record_data jsonb not null,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  unique (owner_id, record_id)
+);
+alter table public.measurement_records enable row level security;
+create policy "내 기록만 읽기" on public.measurement_records for select using (owner_id = auth.uid());
+create policy "내 기록 추가"   on public.measurement_records for insert with check (owner_id = auth.uid());
+create policy "내 기록만 수정" on public.measurement_records for update using (owner_id = auth.uid());
+create policy "내 기록만 삭제" on public.measurement_records for delete using (owner_id = auth.uid());
+-- 이미 만들어 둔 표가 있으면 이 블록은 실행하지 마세요(정책 이름이 겹치면 오류).
