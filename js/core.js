@@ -171,7 +171,7 @@ function buildAnalysis(d) {
   }
   const bv = bodyVals(S.body), pref = S.body?.pref || '기본 핏', pi = persInfo(), rec = recommend(cat, chart, bv, pref, fitShift(prod, pi.shift));
   return {
-    id: 'A' + Date.now(), date: today(), cat, brandId: d.brandId, brandName: d.brandId ? brandById[d.brandId].n : (d.brandText || '직접 입력'),
+    id: 'A' + Date.now(), date: today(), cat, brandId: d.brandId, brandName: d.brandId ? brandById[d.brandId].n : (d.brandText || '브랜드 미입력'),
     free, alias: (source === 'ai' && d.aiChart && d.aiChart.alias) || null, productId: d.productId || null, productName: prod ? prod.n : (d.name || ''), photoType: '사이즈표', link: d.link || '', hasPhoto: !!d.photo, source, chart, ex,
     sel: rec.best, rec: rec.best, gap: rec.gap, body: { ...S.body }, pref, pers: { ...pi, shift: fitShift(prod, pi.shift) }, corrected: false, fb: null
   };
@@ -264,11 +264,11 @@ function toast(msg) {
 }
 
 /* ---------- 이미지 축소(저장 용량 절약) ---------- */
-function readPhoto(file, max, cb) {
+function readPhoto(file, max, cb, q) {
   const fr = new FileReader();
   fr.onload = () => { const im = new Image(); im.onload = () => {
     const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
-    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', .72));
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', q || .72));
   }; im.onerror = () => cb(null); im.src = fr.result; };
   fr.readAsDataURL(file);
 }

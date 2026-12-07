@@ -178,6 +178,7 @@ window.FS_FOLDER_DB = {
 };
   // Supabase 폴더를 사이트 화면에 반영
   let folderLoading = false;
+  let syncedUid = null;   // 같은 사용자로 이미 불러왔으면 탭을 다시 열 때마다 또 불러오지 않아요
 
   async function syncFolders() {
     if (folderLoading) return;
@@ -194,6 +195,7 @@ if (window.FS_CLOSET_DB) {
 const folders = await list();
 
       S.folders = folders;
+      syncedUid = (window.FS_AUTH_STATE && window.FS_AUTH_STATE.user && window.FS_AUTH_STATE.user.id) || 'x';
       save();
 
       if (typeof reRender === 'function') {
@@ -216,10 +218,12 @@ const folders = await list();
   // 로그인 및 로그아웃 상태 감지
   window.FS_AUTH.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN') {
+      if (session && session.user && session.user.id === syncedUid) return;   // 창을 다시 눌렀을 때 오는 중복 알림
       syncFolders();
     }
 
     if (event === 'SIGNED_OUT') {
+      syncedUid = null;
       S.folders = [];
       save();
 

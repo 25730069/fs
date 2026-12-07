@@ -84,7 +84,7 @@ ACT.nsetTg = t => { const k = t.dataset.v; S.nset[k] = S.nset[k] === false; save
 
 V.myfit = () => {
   const hist = S.bodyHistory;
-  return `${topbar('마이핏')}<div class="pad"><h1 class="big">내 신체 치수</h1><p class="sub">몸이 변했다면 수정하세요. 이후 측정부터 바로 반영돼요.${S.body?.updated ? ` <span class="b">마지막 수정 ${S.body.updated}</span>` : ''}</p><div class="mt16">${bodyFormHTML()}${photoCardHTML()}</div>
+  return `${topbar('마이핏')}<div class="pad"><h1 class="big">내 신체 치수</h1><p class="sub">몸이 변했다면 수정하세요. 이후 측정부터 바로 반영돼요.${S.body?.updated ? ` <span class="b">마지막 수정 ${S.body.updated}</span>` : ''}</p><div class="mt16">${bodyFormHTML()}</div>
   ${hist.length ? `<div class="mt16"><b>이전 기록</b><div class="card mt8 list">${hist.map(h => `<div class="li" style="padding:10px 14px"><span class="sm mute" style="width:78px">${h.updated || '–'}</span><span class="sm num">${h.h}cm · ${h.w}kg${h.chest ? ' · 가슴 ' + h.chest : ''}</span></div>`).join('')}</div></div>` : ''}</div>
   <div class="dock"><button class="btn pri full" data-a="myfitSave">저장</button></div>`;
 };
@@ -157,7 +157,7 @@ V.photos = () => {
   <div class="field mt16"><label class="f">올릴 사진 종류</label><div class="chips">${chipsHTML(PH_KINDS, PH.kind, 'phKind')}</div></div>
   <label class="btn pri full" for="phup" style="cursor:pointer">${ico('plus', 'ico')} ${PH.kind} 사진 올리기</label><input id="phup" type="file" accept="image/*" multiple hidden data-c="phUp"></div>
   <div class="tabs t0">${[['전체', `전체 ${S.photos.length}`], ...PH_KINDS.map(k => [k, `${k} ${cnt(k)}`])].map(([k, l]) => `<button class="${PH.f === k ? 'on' : ''}" data-a="phFilter" data-v="${k}">${l}</button>`).join('')}</div>
-  ${ls.length ? `<div class="pgal">${ls.map(p => `<div class="pg"><img src="${p.src}" alt="${p.kind} 사진"><span class="pk">${p.kind}</span>${p.id === S.bodyPhotoId ? '<span class="pr">대표</span>' : ''}<button class="px" data-a="phDelAsk" data-v="${p.id}" aria-label="사진 삭제">${ico('close')}</button><div class="pf"><span class="xs">${p.date}</span>${p.kind === '전신' && p.id !== S.bodyPhotoId ? `<button class="xs" data-a="phRep" data-v="${p.id}">대표로</button>` : ''}</div></div>`).join('')}</div>` : `<div class="empty">올린 사진이 없어요<br><span class="sm">위 버튼으로 사진을 올려 보세요</span></div>`}
+  ${ls.length ? `<div class="pgal">${ls.map(p => `<div class="pg"><img src="${p.src}" alt="${p.kind} 사진"><span class="pk">${p.kind}</span><button class="px" data-a="phDelAsk" data-v="${p.id}" aria-label="사진 삭제">${ico('close')}</button><div class="pf"><span class="xs">${p.date}</span></div></div>`).join('')}</div>` : `<div class="empty">올린 사진이 없어요<br><span class="sm">위 버튼으로 사진을 올려 보세요</span></div>`}
   <div style="height:24px"></div>`;
 };
 ACT.phKind = t => { PH.kind = t.dataset.v; reRender(); };
@@ -168,7 +168,6 @@ CHG.phUp = async t => {
   for (const f of fs) { const d = await readP(f); if (!d) continue; addPhoto(PH.kind, d); n++; }
   t.value = ''; save(); if (n) toast(`${n}장을 올렸어요`); reRender();
 };
-ACT.phRep = t => { const p = S.photos.find(x => x.id === t.dataset.v); if (p) { S.bodyPhoto = p.src; S.bodyPhotoId = p.id; save(); toast('대표 전신 사진으로 바꿨어요'); reRender(); } };
 ACT.phDelAsk = t => sheet(`<h3>이 사진을 삭제할까요?</h3><p class="sub">삭제하면 되돌릴 수 없어요. 다른 사진은 그대로 유지돼요.</p><div class="row mt16"><button class="btn flat grow" data-a="sheetClose">취소</button><button class="btn pri grow" data-a="phDel" data-v="${t.dataset.v}">삭제</button></div>`, true);
 ACT.phDel = t => { delPhoto(t.dataset.v); closeSheet(); toast('사진을 삭제했어요'); reRender(); };
 function mkImg(label, hue) {

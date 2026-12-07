@@ -529,16 +529,16 @@ const bcard = x => `<button class="bc" data-a="openBrand" data-v="${x.b.id}"><sp
 const promptCard = () => `<div class="pcard6"><div><b>${S.loggedIn ? '프로필을 완성해 보세요' : '로그인하고 추천받아 보세요'}</b><p>${S.loggedIn ? '선호 스타일을 고르면 나를 위한 상품과 브랜드가 생겨요' : '프로필을 완성하면 나를 위한 상품과 브랜드가 생겨요'}</p></div><button class="btn s pri" data-a="${S.loggedIn ? 'goProfile' : 'goLogin'}">${S.loggedIn ? '완성하기' : '로그인'}</button></div>`;
 V.home = () => {
   seedV06();
-  const b = S.body, pp = personalProducts(8), done = profDone();
+  const b = S.body, hb = S.loggedIn ? S.body : null, pp = hb ? personalProducts(8) : [], done = profDone();
   const rp = done ? recoProducts().slice(0, 8) : [], rb = done ? recoBrands().slice(0, 8) : [];
   return `${b ? '<div style="height:6px"></div>' : `<div class="hero6"><h1 class="disp">내 몸에 맞는<br>${U6('사이즈')}를 찾아요</h1></div>${myBlock()}`}${bannerHTML()}
   ${done ? '' : promptCard()}
   ${done && rp.length ? `<div class="sec"><div class="sec-h"><h3>나를 위한 추천 상품</h3><button class="link" data-a="goReco" data-v="상품">전체</button></div></div>${carousel('rp', rp.map(p => pCard(p)).join(''))}` : ''}
   ${done && rb.length ? `<div class="sec"><div class="sec-h"><h3>나를 위한 추천 브랜드</h3><button class="link" data-a="goReco" data-v="브랜드">전체</button></div></div><div class="frow">${rb.map(bcard).join('')}</div>` : ''}
-  <div class="sec"><div class="sec-h"><h3>${b ? '나와 같은 체형이 산 옷' : '인기 상품'}</h3><button class="link" data-a="plGo" data-pl="${esc(JSON.stringify({}))}">전체</button></div></div>
-  ${b ? (pp.length ? carousel('pp', pp.map(x => pCard(x.p, x.size)).join('')) : '<div class="empty" style="padding:16px">비슷한 체형의 후기가 아직 부족해요</div>') : carousel('pop', popularProducts().map(p => pCard(p)).join(''))}
-  <div class="sec"><div class="sec-h"><h3>비슷한 체형의 폴더</h3><button class="link" data-a="goFolders">전체</button></div></div>
-  <div class="frow">${folderFor().slice(0, 6).map(fcard).join('')}</div>
+  <div class="sec"><div class="sec-h"><h3>${hb ? '나와 같은 체형이 산 옷' : '인기 상품'}</h3><button class="link" data-a="plGo" data-pl="${esc(JSON.stringify({}))}">전체</button></div></div>
+  ${hb ? (pp.length ? carousel('pp', pp.map(x => pCard(x.p, x.size)).join('')) : '<div class="empty" style="padding:16px">비슷한 체형의 후기가 아직 부족해요</div>') : carousel('pop', popularProducts().map(p => pCard(p)).join(''))}
+  <div class="sec"><div class="sec-h"><h3>${hb ? '비슷한 체형의 폴더' : '인기 폴더'}</h3><button class="link" data-a="goFolders">전체</button></div></div>
+  <div class="frow">${(hb ? folderFor() : otherFolders()).slice(0, 6).map(fcard).join('')}</div>
   <div class="sec"><div class="sec-h"><h3>사이즈 토크</h3><button class="link" data-a="goTalks">전체</button></div></div><div class="talks">${topTalks().map(talkRow).join('')}</div><div style="height:28px"></div>`;
 };
 /* 나를 위한 추천 */

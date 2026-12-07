@@ -10,19 +10,28 @@ const AI = (() => {
     server: '사진 분석 서버에 문제가 있어요'
   };
   const fail = k => Object.assign(new Error(MSG[k] || MSG.server), { kind: k });
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function readChart(dataUrl, cat) {
+    let last;
+    for (let i = 0; i < 3; i++) {
+      try { return await readChart1(dataUrl, cat); }
+      catch (e) { last = e; if (!(e && (e.kind === 'server' || e.kind === 'timeout') && e.retry)) throw e; await sleep(1200 * (i + 1)); }
+    }
+    throw last;
+  }
+  async function readChart1(dataUrl, cat) {
     if (!cfg()) throw fail('server');
     if (!navigator.onLine) throw fail('offline');
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 60000);
     let res;
     try { res = await fetch(cfg(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: dataUrl, cat, parts: PARTS[cat] }), signal: ctl.signal }); }
-    catch (e) { console.error('[AI] 요청 실패(주소·CORS·ALLOWED_ORIGINS 확인)', e); throw fail(e.name === 'AbortError' ? 'timeout' : navigator.onLine ? 'server' : 'offline'); }
+    catch (e) { console.error('[AI] 요청 실패(주소·CORS·ALLOWED_ORIGINS 확인)', e); throw Object.assign(fail(e.name === 'AbortError' ? 'timeout' : navigator.onLine ? 'server' : 'offline'), { retry: true, detail: '서버에 연결하지 못했어요 (' + (e.name || 'Error') + ') · 주소 또는 ALLOWED_ORIGINS 확인' }); }
     finally { clearTimeout(tm); }
     if (res.status === 429) throw fail('quota');
-    if (!res.ok) { try { console.error('[AI] 분석 서버 응답 ' + res.status, await res.text()); } catch (e) { } throw fail('server'); }
+    if (!res.ok) { let tx = ''; try { tx = await res.text(); console.error('[AI] 분석 서버 응답 ' + res.status, tx); } catch (e) { } throw Object.assign(fail('server'), { retry: [500, 502, 503, 504].includes(res.status), detail: '서버 응답 ' + res.status + ' · ' + tx.slice(0, 260) }); }
     let data; try { data = await res.json(); } catch (e) { throw fail('server'); }
     const chart = clean(data, cat);
-    if (!Object.keys(chart).length) throw fail('unreadable');
+    if (!Object.keys(chart).length) throw Object.assign(fail('unreadable'), { detail: 'AI는 응답했지만 표에서 사이즈를 찾지 못했어요 · 읽은 사이즈 ' + ((data && data.sizes) || []).length + '개' });
     return chart;
   }
   /* 응답 검증: 알려진 사이즈·부위만, 숫자 범위 안의 값만 받아요(AI가 이상한 값을 줘도 화면이 깨지지 않게) */
@@ -77,10 +86,7 @@ runAnalysis = function () {
   const hasLink = linkOk(), linkReady = !!(M.linkChart && Object.keys(M.linkChart).length);
   if (noInput && !M.photo && linkReady) { M.aiChart = M.linkChart; _runAnalysis(); return; }     // 링크에서 이미 읽어 둔 사이즈표
   const useAI = AI.on() && noInput && (M.photo || hasLink);
-  if (!useAI && noInput && (M.photo || hasLink) && !AI.on()) {
-    sheet(`<h3>사진은 아직 읽을 수 없어요</h3><p class="sub" style="margin:6px 0 14px">사이즈표 자동 읽기가 연결되어 있지 않아요. 예시 값으로 시작한 뒤 결과 화면에서 실제 치수로 고칠 수 있어요.</p><div class="row" style="gap:8px"><button class="btn flat full" data-a="sheetClose">닫기</button><button class="btn pri full" data-a="mSample">치수 직접 고치기</button></div>`, true);
-    return;
-  }
+  if (!useAI && noInput && (M.photo || hasLink) && !AI.on()) { failSheet('사이즈표 자동 읽기가 연결되어 있지 않아요.'); return; }
   if (!useAI) { M.aiChart = null; _runAnalysis(); return; }
   const snap = M; go('analyzing', { wait: true });
   const job = snap.photo
@@ -92,12 +98,11 @@ runAnalysis = function () {
     });
   job.then(c => { snap.aiChart = c; return null; }).catch(e => { snap.aiChart = null; return e; }).then(err => {
     if (stack.at(-1).v !== 'analyzing') return;   // 그 사이 화면을 나갔으면 이어가지 않아요
-    CUR = buildAnalysis(snap); RT = 'viz'; RE = !!err; replaceTop('result', {});
-    if (err) setTimeout(() => toast(err.message + ' · 예시 값이에요. 아래 "치수 수정"에서 실제 치수로 고쳐 주세요'), 300);
-    else if (snap.aiChart) setTimeout(() => toast(snap.photo ? '사진에서 사이즈표를 읽었어요' : '상품 페이지에서 사이즈표를 읽었어요'), 300);
+    if (err) { replaceTop('measure', {}); setTimeout(() => failSheet(err.message, err.detail), 200); return; }   // 예시 값으로 결과를 만들지 않아요
+    CUR = buildAnalysis(snap); RT = 'viz'; RE = false; replaceTop('result', {});
+    if (snap.aiChart) setTimeout(() => toast(snap.photo ? '사진에서 사이즈표를 읽었어요' : '상품 페이지에서 사이즈표를 읽었어요'), 300);
   });
 };
-ACT.mSample = () => { closeSheet(); M.aiChart = null; _runAnalysis(); };
 /* 기다리는 동안에는 단계 표시만 움직이고 화면은 넘기지 않아요 */
 const _anAfter = V['analyzing$after'];
 V['analyzing$after'] = p => { if (!p.wait) { _anAfter(p); return; } anTimers.forEach(clearTimeout); anTimers = []; AN_STEPS.slice(0, 2).forEach((_, i) => anTimers.push(setTimeout(() => { const e = $('#an' + i); if (e) { e.classList.add('on'); e.firstChild.textContent = '✓'; } }, 450 + i * 900))); };

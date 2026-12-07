@@ -9,6 +9,7 @@
 
   function syncSession(session) {
     const user = session?.user || null;
+    const wasIn = !!S.loggedIn;
 
     S.loggedIn = !!user;
 
@@ -28,6 +29,10 @@
       S.profile.nick = name;
     } else {
       S.account = null;
+      if (wasIn) {   // 로그아웃·세션 만료: 이전 사용자의 기록·옷장·폴더·신체값이 화면에 남지 않게 비워요
+        S.records = []; S.closet = []; S.folders = []; S.notifs = null; S.body = null; S.bodyHistory = [];
+        S.profile = freshS().profile;
+      }
     }
 
     save();
@@ -225,6 +230,8 @@
     if (
       ['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)
     ) {
+      // 창을 다시 눌렀을 때 오는 같은 사용자의 SIGNED_IN 은 화면을 다시 그리지 않아요(입력 중이던 값이 날아가지 않게)
+      if (event === 'SIGNED_IN' && session?.user && S.loggedIn && S.account?.email === (session.user.email || '')) return;
       syncSession(session);
     }
   });
