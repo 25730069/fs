@@ -149,8 +149,8 @@ ACT.wdAsk = () => sheet(`<h3>마지막으로 확인할게요</h3><p class="sub">
 ACT.wdDo = () => { ACT.resetAll(); toast('탈퇴가 완료됐어요. 모든 정보를 삭제했어요'); };
 
 /* ---------- 사진첩: 올린 사진을 사진별로 확인·삭제 ---------- */
-const PH_KINDS = ['전신', '사이즈표', '착용샷'];
-let PH = { kind: '전신', f: '전체' };
+const PH_KINDS = ['사이즈표', '착용샷'];
+let PH = { kind: '사이즈표', f: '전체' };
 V.photos = () => {
   const ls = S.photos.filter(p => PH.f === '전체' || p.kind === PH.f), cnt = k => S.photos.filter(p => p.kind === k).length;
   return `${topbar('사진첩')}<div class="pad" style="padding-bottom:8px"><div class="card fill sm" style="padding:12px 14px">올린 사진은 <b>이 기기에만</b> 저장돼요. 사진마다 따로 지울 수 있고, 지워도 분석 기록은 그대로 남아요.</div>
@@ -165,7 +165,7 @@ ACT.phFilter = t => { PH.f = t.dataset.v; reRender(); };
 const readP = f => new Promise(ok => readPhoto(f, 640, ok));
 CHG.phUp = async t => {
   const fs = [...t.files]; let n = 0;
-  for (const f of fs) { const d = await readP(f); if (!d) continue; const id = addPhoto(PH.kind, d); n++; if (PH.kind === '전신' && !S.bodyPhotoId) { S.bodyPhoto = d; S.bodyPhotoId = id; } }
+  for (const f of fs) { const d = await readP(f); if (!d) continue; addPhoto(PH.kind, d); n++; }
   t.value = ''; save(); if (n) toast(`${n}장을 올렸어요`); reRender();
 };
 ACT.phRep = t => { const p = S.photos.find(x => x.id === t.dataset.v); if (p) { S.bodyPhoto = p.src; S.bodyPhotoId = p.id; save(); toast('대표 전신 사진으로 바꿨어요'); reRender(); } };
@@ -180,7 +180,6 @@ function mkImg(label, hue) {
 }
 function demoPhotos() {
   if (S.photos.length) return;
-  const a = addPhoto('전신', mkImg('예시 전신', 210)); S.bodyPhoto = S.photos.find(p => p.id === a).src; S.bodyPhotoId = a;
   addPhoto('사이즈표', mkImg('예시 사이즈표', 30)); addPhoto('착용샷', mkImg('예시 착용샷', 330)); save();
 }
 
@@ -576,7 +575,7 @@ const JUMPS = {
   home: () => { ensureBody(); st(['home']); },
   homeNoBody: () => { S.body = null; st(['home']); },
   measure1: () => { ensureBody(); M = newM(1); loadBD(); st(['home'], ['measure']); },
-  measure1empty: () => { S.body = null; S.bodyPhoto = null; S.bodyPhotoId = null; M = newM(1); loadBD(); st(['home'], ['measure']); },
+  measure1empty: () => { S.body = null; M = newM(1); loadBD(); st(['home'], ['measure']); },
   measure2: () => { ensureBody(); M = newM(2); loadBD(); st(['home'], ['measure']); },
   measure2f: () => { ensureBody(); setDemoM(2); loadBD(); st(['home'], ['measure']); },
   analyzing: () => { ensureBody(); setDemoM(); CUR = buildAnalysis(M); st(['home'], ['measure'], ['analyzing', { next: { v: 'result', p: {} } }]); },
@@ -599,7 +598,7 @@ const JUMPS = {
   inqForm: () => { ensureBody(); IQ = newIQ(); st(['my'], ['inquiries'], ['inqForm']); },
   myIn: () => { ensureBody(); ensureAccount(); st(['my']); },
   myfit: () => { ensureBody(); loadBD(); st(['my'], ['myfit']); },
-  photos: () => { ensureBody(); demoPhotos(); PH = { kind: '전신', f: '전체' }; st(['my'], ['photos']); },
+  photos: () => { ensureBody(); demoPhotos(); PH = { kind: '사이즈표', f: '전체' }; st(['my'], ['photos']); },
   login: () => { AU = newAU(); st(['my'], ['login']); },
   signup: () => { AU = newAU(); AU.mode = 'signup'; st(['my'], ['login']); },
   withdraw: () => { ensureBody(); ensureAccount(); WD = { agree: false, reason: '' }; st(['my'], ['withdraw']); }
@@ -616,7 +615,7 @@ document.addEventListener('input', e => { const t = e.target.closest('[data-i]')
 document.addEventListener('change', e => { const t = e.target.closest('[data-c]'); if (t && CHG[t.dataset.c]) CHG[t.dataset.c](t); });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]')) { e.preventDefault(); e.target.click(); } });
 
-// 예전 버전에서 저장된 전신 사진이 보관함에 없으면 채워 둔다
-if (S.bodyPhoto && !S.photos.some(p => p.src === S.bodyPhoto)) { const id = addPhoto('전신', S.bodyPhoto); S.bodyPhotoId = id; save(); }
+// 전신 사진 기능은 없앴어요: 예전에 저장된 전신 사진은 한 번 정리해요
+if (S.bodyPhoto || S.bodyPhotoId || (S.photos || []).some(p => p.kind === '전신')) { S.photos = (S.photos || []).filter(p => p.kind !== '전신'); S.bodyPhoto = null; S.bodyPhotoId = null; save(); }
 const showLoadError = () => { const v = document.getElementById('view'); if (v) v.innerHTML = '<div class="pad" style="text-align:center;padding-top:96px"><h1 class="big">데이터를 불러오지 못했어요</h1><p class="sub">네트워크를 확인하고 다시 시도해 주세요.</p><button class="btn pri" onclick="location.reload()">다시 시도</button></div>'; };
 try { if (S.body) seedRecords(); S.records.forEach(r => { if (r.fb && !r.moved) moveToCloset(r); }); render(); } catch (e) { console.error(e); showLoadError(); }

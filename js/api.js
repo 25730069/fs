@@ -78,7 +78,7 @@ runAnalysis = function () {
   if (noInput && !M.photo && linkReady) { M.aiChart = M.linkChart; _runAnalysis(); return; }     // 링크에서 이미 읽어 둔 사이즈표
   const useAI = AI.on() && noInput && (M.photo || hasLink);
   if (!useAI && noInput && (M.photo || hasLink) && !AI.on()) {
-    sheet(`<h3>사진은 아직 읽을 수 없어요</h3><p class="sub" style="margin:6px 0 14px">사이즈표 자동 읽기가 연결되어 있지 않아요. 숫자를 직접 입력하면 정확하게 분석해요. 예시 사이즈표로 보면 실제 옷과 다를 수 있어요.</p><div class="row" style="gap:8px"><button class="btn flat full" data-a="mSample">예시로 보기</button><button class="btn pri full" data-a="mManual">직접 입력</button></div>`, true);
+    sheet(`<h3>사진은 아직 읽을 수 없어요</h3><p class="sub" style="margin:6px 0 14px">사이즈표 자동 읽기가 연결되어 있지 않아요. 예시 값으로 시작한 뒤 결과 화면에서 실제 치수로 고칠 수 있어요.</p><div class="row" style="gap:8px"><button class="btn flat full" data-a="sheetClose">닫기</button><button class="btn pri full" data-a="mSample">치수 직접 고치기</button></div>`, true);
     return;
   }
   if (!useAI) { M.aiChart = null; _runAnalysis(); return; }
@@ -92,13 +92,12 @@ runAnalysis = function () {
     });
   job.then(c => { snap.aiChart = c; return null; }).catch(e => { snap.aiChart = null; return e; }).then(err => {
     if (stack.at(-1).v !== 'analyzing') return;   // 그 사이 화면을 나갔으면 이어가지 않아요
-    CUR = buildAnalysis(snap); RT = 'viz'; RE = false; replaceTop('result', {});
-    if (err) setTimeout(() => toast(err.message + ' · 예시 사이즈표로 분석했어요. 사이즈표 사진이나 직접 입력이 더 정확해요'), 300);
+    CUR = buildAnalysis(snap); RT = 'viz'; RE = !!err; replaceTop('result', {});
+    if (err) setTimeout(() => toast(err.message + ' · 예시 값이에요. 아래 "치수 수정"에서 실제 치수로 고쳐 주세요'), 300);
     else if (snap.aiChart) setTimeout(() => toast(snap.photo ? '사진에서 사이즈표를 읽었어요' : '상품 페이지에서 사이즈표를 읽었어요'), 300);
   });
 };
 ACT.mSample = () => { closeSheet(); M.aiChart = null; _runAnalysis(); };
-ACT.mManual = () => { closeSheet(); M.open = true; reRender(); setTimeout(() => { const e = document.getElementById('r-' + PARTS[M.cat][0]); if (e) e.scrollIntoView({ block: 'center' }); }, 60); };
 /* 기다리는 동안에는 단계 표시만 움직이고 화면은 넘기지 않아요 */
 const _anAfter = V['analyzing$after'];
 V['analyzing$after'] = p => { if (!p.wait) { _anAfter(p); return; } anTimers.forEach(clearTimeout); anTimers = []; AN_STEPS.slice(0, 2).forEach((_, i) => anTimers.push(setTimeout(() => { const e = $('#an' + i); if (e) { e.classList.add('on'); e.firstChild.textContent = '✓'; } }, 450 + i * 900))); };

@@ -56,7 +56,11 @@
     });
 
     if (error) {
-      authFail({ pw: '이메일 또는 비밀번호를 확인해 주세요' });
+      console.error('[Auth] 로그인 실패', error.status, error.code, error.message);
+      const m = String(error.message || '').toLowerCase();
+      authFail({ pw: m.includes('not confirmed') ? '메일 인증이 아직 안 됐어요. 받은 편지함의 인증 메일을 눌러 주세요'
+        : error.status === 429 ? '시도가 너무 많아요. 잠시 뒤에 다시 해 주세요'
+        : '이메일 또는 비밀번호를 확인해 주세요' });
       return;
     }
 
@@ -110,9 +114,15 @@
     });
 
     if (error) {
+      console.error('[Auth] 회원가입 실패', error.status, error.code, error.message);
+      const m = String(error.message || '').toLowerCase();
       toast(
-        error.message.includes('already registered')
+        error.status === 429 || m.includes('rate limit') || m.includes('too many')
+          ? '인증 메일을 짧은 시간에 너무 많이 보냈어요. 잠시 뒤에 다시 시도해 주세요'
+          : m.includes('already registered') || m.includes('already been registered')
           ? '이미 가입된 이메일이에요. 로그인해 주세요'
+          : m.includes('password')
+          ? '비밀번호 조건을 확인해 주세요'
           : '회원가입에 실패했어요. 입력 정보를 확인해 주세요'
       );
       return;
