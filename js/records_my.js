@@ -248,11 +248,23 @@ function recordListHTML() {
 V.records = () => {
   const nf = allRecordItems().filter(needFb).length, n = recordItems().length, rc = rfCount();
   return `${topbar('기록')}
-  <div class="tabs t0" id="rtabs">${RK_TABS.map(k => `<button class="${RK === k ? 'on' : ''}" data-a="rkTab" data-v="${k}">${k}</button>`).join('')}</div>
+  ${rkSeg()}
 ${fbar('rq', 'rq', '상품명·브랜드 검색', RQ, rc, 'rfOpen')}
   <div class="row between" style="padding:10px 16px 2px"><span class="sm mute" id="rcnt">${n}개</span><button class="sorttg" data-a="rSort" aria-label="정렬 바꾸기">${RSORT === 'new' ? '최신순' : '오래된순'} ⇅</button></div>
   <div id="rlist">${recordListHTML()}</div>
   <button class="btn pri fab round" data-a="closetNew" aria-label="내 옷장에 추가">+</button>`;
+};
+/* 기록 상단 탭: 아이콘 + 이름, 현재 탭에 회색 알약이 깔리고 다른 탭을 누르면 미끄러져 옮겨가요 */
+const RK_IC = {
+  '전체': '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
+  '분석': '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  '내 옷장': '<path d="M12 5.5a2 2 0 1 1 2 2c-1 .4-2 1-2 2v.5M12 10l9 5.5a1 1 0 0 1-.5 1.9h-17A1 1 0 0 1 3 15.5z"/>'
+};
+let RK_PREV = null;
+const rkSeg = (tabs = RK_TABS) => {
+  const n = tabs.length, i = Math.max(0, tabs.indexOf(RK)), from = RK_PREV == null ? i : RK_PREV; RK_PREV = i;
+  if (from !== i) requestAnimationFrame(() => requestAnimationFrame(() => { const t = $('.rkseg-i'); if (t) t.style.transform = 'translateX(' + (i * 100) + '%)'; }));
+  return `<div class="rkseg-w"><div class="rkseg" id="rtabs" role="tablist" style="--n:${n}"><i class="rkseg-i" style="transform:translateX(${from * 100}%)"></i>${tabs.map(k => `<button role="tab" aria-selected="${RK === k}" class="${RK === k ? 'on' : ''}" data-a="rkTab" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RK_IC[k] || ''}</svg><span>${k}</span></button>`).join('')}</div></div>`;
 };
 const rRefresh = () => { const l = $('#rlist'); if (l) { l.innerHTML = recordListHTML(); $('#rcnt').textContent = recordItems().length + '개'; syncCars(); } };
 INP.rq = t => { RQ = t.value; rRefresh(); };

@@ -1,0 +1,40 @@
+/* Lucian UX/UI Prompt #339 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#339 */
+/* 폴더 카드 캐러셀 — 색은 앱의 흑백 테마 변수에 연결 (앱에는 다크 테마가 없어 라이트 값만 써요) */
+.u339 { --ux-surface: var(--surf); --ux-surface-2: var(--ctl); --ux-ink: var(--ink); --ux-ink-3: var(--mute); --ux-line: var(--line2);
+  --ux-shadow: var(--sh-2); --ux-ease: cubic-bezier(.2,.8,.2,1); position: relative; padding: 22px 0 0; color: var(--ux-ink); word-break: keep-all; }
+.u339 *, .u339 *::before, .u339 *::after { box-sizing: border-box; }
+.u339-hd { display: flex; align-items: center; gap: 6px; padding: 0 16px; }
+.u339-hd b { margin-right: auto; font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
+.u339-ln { border: 0; background: none; padding: 6px 4px; font-size: 13px; color: var(--ux-ink-3); text-decoration: none; margin-right: 4px; }
+.u339-hd .u339-pv, .u339-hd .u339-nx { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--ux-surface-2); color: var(--ux-ink); display: grid; place-items: center; cursor: pointer; transition: opacity .2s, transform .15s; padding: 0; }
+.u339-hd button:active { transform: scale(.92); }
+.u339-hd button:disabled { opacity: .35; cursor: default; }
+.u339-hd button svg { width: 14px; height: 14px; }
+.u339 :focus-visible { outline: 2px solid var(--ux-ink); outline-offset: 2px; }
+.u339 [hidden] { display: none !important; }
+.u339-tr { overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; padding: 14px 0; margin: 0; }
+.u339-tr.is-drag { cursor: grabbing; }
+.u339-rw { position: relative; display: flex; gap: 12px; padding: 0 16px; will-change: transform; }
+.u339-cd { flex: none; width: 188px; padding: 0; border: 0; border-radius: 18px; background: var(--ux-surface); box-shadow: var(--ux-shadow); overflow: hidden; text-align: left; color: inherit; display: block; font: inherit; -webkit-user-drag: none; }
+.u339-cd img { -webkit-user-drag: none; pointer-events: none; }
+.u339-th { display: grid; gap: 3px; height: 136px; background: var(--ux-surface-2); overflow: hidden; grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.u339-th i { display: block; position: relative; overflow: hidden; background: var(--ux-surface-2); }
+.u339-th i img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.u339-th i .camph { display: none; }
+.u339-th.n2 { grid-template-columns: 1fr 1fr; }
+.u339-th.n3 { grid-template-columns: 1.35fr 1fr; grid-template-rows: 1fr 1fr; }
+.u339-th.n3 i:first-child { grid-row: 1 / 3; }
+.u339-cd.new .u339-th { display: grid; place-items: center; color: var(--ux-ink-3); }
+.u339-cd.new .u339-th .ico { width: 28px; height: 28px; }
+.u339-mt { display: block; padding: 11px 13px 13px; }
+.u339-mt b { display: block; font-size: 14px; font-weight: 800; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u339-mt > span { display: flex; justify-content: space-between; gap: 6px; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--ux-ink-3); }
+.u339-mt > span > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u339-pg { height: 4px; border-radius: 2px; background: var(--ux-line); overflow: hidden; margin: 2px 16px 0; }
+.u339-pg i { display: block; height: 100%; border-radius: 2px; background: var(--ux-ink); transition: width .3s, transform .3s; }
+/* 목록(세로)에 쓰일 때 */
+.fgrid .u339-cd { width: 100%; }
+.fgrid .u339-th { height: 150px; }
+@media (prefers-reduced-motion: reduce) { .u339, .u339 * { transition-duration: .001ms !important; scroll-behavior: auto !important; } }
+.u339-mt > span > span:last-child { flex: none; white-space: nowrap; }
+.u339-mt > span > span:first-child { flex: 1 1 auto; }

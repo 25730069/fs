@@ -53,7 +53,7 @@ function otherFolders() {
 }
 const folderFor = () => { const f = otherFolders(), b = S.body; return b ? [...f].sort((x, y) => (Math.abs(x.h - b.h) + Math.abs(x.w - b.w)) - (Math.abs(y.h - b.h) + Math.abs(y.w - b.w))) : f; };
 const thumbs = (ps, n = 3) => `<span class="fc-ph">${ps.slice(0, n).map(p => `<i>${p ? pimg(p.id) : ''}</i>`).join('')}</span>`;
-const fcard = f => `<button class="fc c-${f.color}" data-a="openFolder" data-v="${f.id}">${thumbs(f.rows.map(r => r.p))}<span class="fc-t">${esc(f.name)}</span><span class="fc-m"><span>${esc(f.nick)} · ${f.h} · ${f.w}</span><span>♥ ${f.likes}</span></span>${fitLine(f)}</button>`;
+const fcard = f => fcCardHTML(f);
 const fitLine = () => '';   // "나에게 맞는 옷" 표시는 쓰지 않아요
 ACT.openFolder = t => go('folder', { id: t.dataset.v });
 ACT.openMyFolder = t => go('myfolder', { id: t.dataset.v });
@@ -68,8 +68,7 @@ V.home = () => {
   return `${hero}${b ? '' : myBlock()}${bannerHTML()}
   <div class="sec"><div class="sec-h"><h3>${b ? '나와 같은 체형이 산 옷' : '인기 상품'}</h3><button class="link" data-a="plGo" data-pl="${esc(JSON.stringify({}))}">전체</button></div></div>
   ${b ? (pp.length ? carousel('pp', pp.map(x => pCard(x.p, x.size)).join('')) : '<div class="empty" style="padding:16px">비슷한 체형의 후기가 아직 부족해요</div>') : carousel('pop', popularProducts().map(p => pCard(p)).join(''))}
-  <div class="sec"><div class="sec-h"><h3>비슷한 체형의 폴더</h3></div></div>
-  <div class="frow">${folderFor().slice(0, 6).map(fcard).join('')}</div>
+  ${fcar('비슷한 체형의 폴더', folderFor().slice(0, 6).map(fcard).join(''))}
   ${typeof communityHomeHTML === 'function' ? communityHomeHTML() : ''}`;
 };
 
@@ -104,7 +103,7 @@ V.folder = p => {
   <div class="sec" id="fcm-top"><div class="sec-h"><h3>댓글 ${cm.length}</h3></div></div>
   <div class="fcm6">${fcThreads(cm, f) || '<div class="sm mute" style="padding:6px 0 10px">첫 댓글을 남겨보세요</div>'}
   ${S.loggedIn ? `${FCT && FCT.f === f.id ? `<div class="rpto"><span class="sm"><b>@${esc(FCT.to)}</b>님에게 답글</span><button class="link xs" data-a="fcToX">취소</button></div>` : ''}<div class="rpbox"><textarea class="inp" rows="2" maxlength="200" data-i="fcm" placeholder="${FCT && FCT.f === f.id ? '답글을 남겨요' : '궁금한 점이나 도움 된 점을 남겨요'}">${esc(FC)}</textarea><button class="btn pri s" data-a="fcSend" data-v="${f.id}">등록</button></div>` : `<div class="card fill row between" style="padding:12px 14px"><span class="sm">로그인 후 댓글을 남길 수 있어요</span><button class="btn s pri" data-a="goLogin">로그인</button></div>`}</div>
-  <div class="sec"><div class="sec-h"><h3>비슷한 체형의 다른 폴더</h3></div></div><div class="frow">${folderFor().filter(x => x.id !== f.id).slice(0, 5).map(fcard).join('')}</div><div style="height:28px"></div>`;
+  ${fcar('비슷한 체형의 다른 폴더', folderFor().filter(x => x.id !== f.id).slice(0, 5).map(fcard).join(''))}<div style="height:28px"></div>`;
 };
 ACT.openUser = t => { UP = { tab: 'folder' }; go('user', { u: t.dataset.v }); };
 let UP = { tab: 'folder' };
@@ -124,9 +123,9 @@ ACT.fSave = t => { const a = S.likes.folder || (S.likes.folder = []), id = t.dat
 V.records = () => {
   seedV06(); if (RK === '전체') RK = '내 옷장';
   const closet = RK === '내 옷장', n = recordItems().length, fs = S.folders || [];
-  const fcards = fs.map(f => `<button class="mf c-${f.color}" data-a="openMyFolder" data-v="${f.id}"><span class="mf-t">${esc(f.name)}</span><span class="mf-m">옷 ${f.items.length} · ${f.pub ? '공개' : '비공개'}</span></button>`).join('');
-  return `<div class="hero6" style="padding-top:2px">${segHTML(['분석', '내 옷장'], RK, 'rkTab', 'dk')}</div>
-  ${closet ? `<div class="sec"><div class="sec-h"><h3>폴더</h3></div></div><div class="frow">${fcards}<button class="mf new" data-a="folderNew">${ico('plus', 'ico')}<span>새 폴더</span></button></div>` : ''}
+  const fcards = fs.map(mfCardHTML).join('');
+  return `${rkSeg(['분석', '내 옷장'])}
+  ${closet ? `${fcar('폴더', fcards + fcNewHTML())}` : ''}
   <div class="sec"><div class="sec-h"><h3>${closet ? '옷' : '분석'}</h3><button class="link" data-a="rSort" style="text-decoration:none">${RSORT === 'new' ? '최신순' : '오래된순'} ⇅</button></div></div>
   <div id="rlist">${recordListHTML()}</div><div style="height:90px"></div>
   ${closet ? `<div class="fabwrap"><button class="fab6" data-a="closetNew">${ico('plus', 'ico')}옷 추가</button></div>` : ''}`;
@@ -566,8 +565,7 @@ V.home = () => {
   ${done && rb.length ? `<div class="sec"><div class="sec-h"><h3>나를 위한 추천 브랜드</h3><button class="link" data-a="goReco" data-v="브랜드">전체</button></div></div><div class="frow">${rb.map(bcard).join('')}</div>` : ''}
   <div class="sec"><div class="sec-h"><h3>${hb ? '나와 같은 체형이 산 옷' : '인기 상품'}</h3><button class="link" data-a="plGo" data-pl="${esc(JSON.stringify({}))}">전체</button></div></div>
   ${hb ? (pp.length ? carousel('pp', pp.map(x => pCard(x.p, x.size)).join('')) : '<div class="empty" style="padding:16px">비슷한 체형의 후기가 아직 부족해요</div>') : carousel('pop', popularProducts().map(p => pCard(p)).join(''))}
-  <div class="sec"><div class="sec-h"><h3>${hb ? '비슷한 체형의 폴더' : '인기 폴더'}</h3><button class="link" data-a="goFolders">전체</button></div></div>
-  <div class="frow">${(hb ? folderFor() : otherFolders()).slice(0, 6).map(fcard).join('')}</div>
+  ${fcar(hb ? '비슷한 체형의 폴더' : '인기 폴더', (hb ? folderFor() : otherFolders()).slice(0, 6).map(fcard).join(''), ['goFolders', '전체'])}
   ${typeof communityHomeHTML === 'function' ? communityHomeHTML() : ''}`;
 };
 /* 나를 위한 추천 */
@@ -752,12 +750,12 @@ const RX0 = () => ({ c: '전체', cats: [], q: '', sizes: [], fit: [], brands: [
 V.records = () => {
   seedV06(); if (RK === '전체') RK = '내 옷장';
   const closet = RK === '내 옷장', n = recordItems().length, fs = S.folders || [];
-  const fcards = fs.map(f => `<button class="mf c-${f.color}" data-a="openMyFolder" data-v="${f.id}"><span class="mf-t">${esc(f.name)}</span><span class="mf-m">옷 ${f.items.length} · ${f.pub ? '공개' : '비공개'}</span></button>`).join('');
+  const fcards = fs.map(mfCardHTML).join('');
   const act = [...RX.cats.map(v => ['cats', v, v]), ...RX.brands.map(v => ['brands', v, v]), ...RX.sizes.map(v => ['sizes', v, v + ' 사이즈']), ...RX.fit.map(v => ['fit', v, '입어보니 ' + v]), ...RX.folders.map(v => ['folders', v, (fs.find(f => f.id === v) || {}).name || '폴더']), ...(RX.pub ? [['pub', RX.pub, RX.pub]] : []), ...(RX.period !== '전체' ? [['period', RX.period, RX.period]] : [])];
-  return `<div class="hero6" style="padding-top:2px">${segHTML(['분석', '내 옷장'], RK, 'rkTab', 'dk')}</div>
+  return `${rkSeg(['분석', '내 옷장'])}
   <div class="rxwrap" style="padding:18px 16px 0"><div class="search"><input id="rxq" class="inp rnd" data-i="rxq" value="${esc(RX.q)}" placeholder="브랜드·상품명·사이즈·종류로 검색" autocomplete="off" enterkeyhint="search">${ico('search')}</div><div class="rxdd" id="rxdd"></div></div>
   ${act.length ? `<div class="chips scroll" style="padding:12px 16px 0">${act.map(([k, v, l]) => `<button class="chip x" data-a="rxRm" data-k="${k}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}<button class="chip" style="border:1px dashed #ccc;background:#fff" data-a="rfClear">전체 해제</button></div>` : ''}
-  ${closet ? `<div class="sec" style="padding-top:26px"><div class="sec-h"><h3>폴더</h3></div></div><div class="frow">${fcards}<button class="mf new" data-a="folderNew">${ico('plus', 'ico')}<span>새 폴더</span></button></div>` : ''}
+  ${closet ? `${fcar('폴더', fcards + fcNewHTML())}` : ''}
   <div class="sec"><div class="sec-h"><h3>${closet ? '옷' : '분석'} <span id="rcnt" class="mute" style="font-size:15px">${n}</span></h3><button class="link" data-a="rSort" style="text-decoration:none">${RSORT_L[RSORT]} ⇅</button></div></div>
   <div id="rlist">${recordListHTML()}</div><div style="height:90px"></div>
   ${closet ? `<div class="fabwrap"><button class="fab6" data-a="closetNew">${ico('plus', 'ico')}옷 추가</button></div>` : ''}`;

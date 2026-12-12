@@ -313,3 +313,11 @@ button,.btn{transition:background-color .2s ease}
 .hb-pi{position:absolute;right:-6%;top:14px;width:62%;max-height:150px;object-fit:contain;mix-blend-mode:multiply;z-index:0}
 .hb-s.img{background:linear-gradient(rgba(0,0,0,0) 30%,rgba(0,0,0,.6)),var(--bg) center 35%/cover no-repeat;color:#fff}
 .hb-s.img .hb-t,.hb-s.img .hb-sub,.hb-s.img .hb-go{color:#fff}
+/* 기록 상단 탭 (아이콘 + 미끄러지는 알약) */
+.rkseg-w{padding:10px 16px 4px}
+.rkseg{position:relative;display:flex;padding:5px;border-radius:999px;background:var(--surf);box-shadow:var(--sh-2)}
+.rkseg-i{position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px) / var(--n));border-radius:999px;background:var(--ctl);transition:transform .32s cubic-bezier(.3,.9,.3,1);pointer-events:none}
+.rkseg button{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px;border:0;background:none;color:var(--mute);font-size:12.5px;font-weight:600;border-radius:999px}
+.rkseg button svg{width:24px;height:24px}
+.rkseg button.on{color:var(--ink);font-weight:800}
+@media (prefers-reduced-motion:reduce){.rkseg-i{transition:none}}
