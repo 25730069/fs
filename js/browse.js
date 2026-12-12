@@ -45,11 +45,24 @@ function catSection(c) {
   <div class="cbody"><div class="subgrid">${subs.map(([sc, n]) => `<button class="subtile" ${plAttr({ c, sc, g: BF.g === '전체' ? null : BF.g })}><span class="subic">${simg(sc) || '이미지'}</span><span class="sn">${esc(sc)}</span></button>`).join('')}</div></div></section>`;
 }
 function brandCatHTML() {
-  const cs = catsFor().filter(c => PR.some(p => p.c === c && gOk(p.g))), rail = cs.includes(BF.rail) ? BF.rail : '전체', all = rail === '전체', list = all ? cs : [rail];
+  const cs = catsFor().filter(c => PR.some(p => p.c === c && gOk(p.g)));
   const total = PR.filter(p => gOk(p.g)).length;
   if (!total) return emptyHTML(`${BF.g} 상품은 아직 없어요`, emptyBtn('askOpen', '상품 추가 요청하기', 'data-v="상품"'), '40px 16px');
-  return `<div class="catwrap"><nav class="rail" aria-label="카테고리">${['전체', ...cs].map(c => `<button class="${rail === c ? 'on' : ''}" data-a="railGo" data-v="${c}">${c}</button>`).join('')}</nav><div class="catmain">${all ? `<button class="btn full flat s" ${plAttr({ g: BF.g === '전체' ? null : BF.g })} style="margin-bottom:6px">전체 상품 보기 ›</button>` : ''}${list.map(catSection).join('')}</div></div>`;
+  /* 전체 항목 없이 모든 카테고리를 세로로 이어 보여 주고, 스크롤해서 영역에 들어오면 왼쪽 카테고리가 진해져요 */
+  return `<div class="catwrap"><nav class="rail" aria-label="카테고리">${cs.map((c, i) => `<button class="${i === 0 ? 'on' : ''}" data-a="railGo" data-v="${c}">${c}</button>`).join('')}</nav><div class="catmain">${cs.map(catSection).join('')}</div></div>`;
 }
+/* 스크롤 위치에 맞춰 왼쪽 카테고리 표시 */
+function catSpy() {
+  const v = $('#view'), secs = [...document.querySelectorAll('.csec')], btns = [...document.querySelectorAll('.rail button')];
+  if (!v || !secs.length || !btns.length) return;
+  const line = v.getBoundingClientRect().top + 110;
+  let cur = secs[0];
+  secs.forEach(sec => { if (sec.getBoundingClientRect().top <= line) cur = sec; });
+  if (v.scrollTop + v.clientHeight >= v.scrollHeight - 6) cur = secs.at(-1);
+  const id = cur.id.replace(/^sec-/, '');
+  btns.forEach(b => b.classList.toggle('on', b.dataset.v === id));
+}
+(() => { const v = document.getElementById('view'); if (v) { let t = 0; v.addEventListener('scroll', () => { if (t) return; t = requestAnimationFrame(() => { t = 0; catSpy(); }); }, { passive: true }); } })();
 const gCnt = id => PR.filter(p => p.b === id && gOk(p.g)).length;   // 선택한 성별(공용 포함)의 상품 수 — 4개 미만인 브랜드는 그 성별 탭에서 숨겨요
 const brandItems = () => {
   let items = BR.filter(x => (BF.g === '전체' || gCnt(x.id) >= 4) && (!BF.liked || S.likes.brand.includes(String(x.id))) && (!BF.letter || initOf(x.n) === BF.letter));
@@ -72,14 +85,14 @@ function brandSearchHTML() {
   <div class="sec" style="padding-top:12px"><div class="sec-h"><h3>상품 ${ps.length}</h3>${ps.length > 6 ? `<button class="link" ${plAttr({ q })}>전체 보기 ›</button>` : ''}</div></div>${pgridHTML(sortProducts(ps).slice(0, 9))}`;
 }
 const brandContent = () => BF.q.trim() ? brandSearchHTML() : BF.tab === 'cat' ? brandCatHTML() : brandListHTML();
-V.brand = () => `<div class="tabs t0">${[['cat', '카테고리'], ['brand', '브랜드']].map(([k, l]) => `<button class="${BF.tab === k ? 'on' : ''}" data-a="btab" data-v="${k}">${l}</button>`).join('')}</div>
+V.brand = () => `<div class="pg-cat"><div class="tabs t0">${[['cat', '카테고리'], ['brand', '브랜드']].map(([k, l]) => `<button class="${BF.tab === k ? 'on' : ''}" data-a="btab" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="sub3" role="tablist" aria-label="성별">${['전체', '남성', '여성'].map(g => `<button role="tab" aria-selected="${BF.g === g}" class="${BF.g === g ? 'on' : ''}" data-a="bGender" data-v="${g}">${g}</button>`).join('')}</div>
   <div class="pad" style="padding:0 16px 8px"><div class="search"><input id="bq" class="inp" data-i="bq" value="${esc(BF.q)}" placeholder="브랜드·상품 검색 (초성 가능)" autocomplete="off">${ico('search')}</div></div>
-  <div id="bcontent">${brandContent()}</div><div style="height:20px"></div>`;
+  <div id="bcontent">${brandContent()}</div><div style="height:20px"></div></div>`;
 INP.bq = t => { BF.q = t.value; $('#bcontent').innerHTML = brandContent(); syncCars(); };
 ACT.btab = t => { BF.tab = t.dataset.v; BF.q = ''; reRender(); $('#view').scrollTop = 0; };
 ACT.bGender = t => { BF.g = t.dataset.v; BF.letter = null; reRender(); };
-ACT.railGo = t => { BF.rail = t.dataset.v; reRender(); $('#view').scrollTop = 0; };
+ACT.railGo = t => { const el = document.getElementById('sec-' + t.dataset.v); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 ACT.bcLiked = () => { BF.liked = !BF.liked; BF.letter = null; reRender(); };
 ACT.bcLetter = t => { BF.letter = t.dataset.v || null; BF.liked = false; reRender(); };
 ACT.bSort = () => { BF.sort = BF.sort === 'pop' ? 'abc' : 'pop'; reRender(); };
@@ -313,3 +326,5 @@ ACT.rpDel = t => { const id = t.dataset.v; Object.keys(S.replies).forEach(k => {
 ACT.rpReport = t => sheet(`<h3>답글을 신고할까요?</h3><p class="sub">신고 사유를 선택해 주세요. 확인되는 동안 이 답글은 내 화면에서 숨겨져요.</p><div class="list" style="margin:8px -16px 0">${['스팸·광고', '욕설·비방', '개인정보 노출', '기타'].map(x => `<button class="li" data-a="rpReportDo" data-v="${t.dataset.v}" style="padding:13px 16px"><b class="sm">${x}</b><span class="chev">${ico('chev', 'ico')}</span></button>`).join('')}</div><button class="btn flat full mt12" data-a="sheetClose">취소</button>`);
 ACT.rpReportDo = t => { S.hiddenReplies.push(t.dataset.v); save(); closeSheet(); toast('신고가 접수됐어요'); reRender(); };
 function goLoginSheet(msg = '답글은 로그인한 회원만 남길 수 있어요.') { sheet(`<h3>로그인이 필요해요</h3><p class="sub">${msg}</p><div class="row mt16"><button class="btn flat grow" data-a="sheetClose">나중에</button><button class="btn pri grow" data-a="goLogin">로그인</button></div>`, true); }
+/* 카테고리 화면을 그린 직후에도 한 번 맞춰요 */
+{ const _bAfter = V['brand$after']; V['brand$after'] = p => { if (_bAfter) _bAfter(p); catSpy(); }; }

@@ -9,10 +9,10 @@
   --tight:#111111; --tightbg:transparent; --ok:#111111; --okbg:#f0f0f0; --loose:#111111; --loosebg:transparent;
   --heart:#111111; --bad:#111111; --frame:#111111;
   /* 그림자 3단계: 1=칩·입력창·작은 면, 2=카드, 3=시트·떠 있는 버튼. 안쪽(in)=눌린 트랙 */
-  --sh-1:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.07);
-  --sh-2:0 2px 4px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.09);
-  --sh-3:0 6px 12px rgba(0,0,0,.08),0 18px 44px rgba(0,0,0,.16);
-  --sh-in:inset 0 1px 3px rgba(0,0,0,.14);
+  --sh-1:0 0 6px rgba(0,0,0,.09);
+  --sh-2:0 0 14px rgba(0,0,0,.09);
+  --sh-3:0 0 26px rgba(0,0,0,.17);
+  --sh-in:none; --ctl:#f4f4f5;
   --shadow:none;
   --p-yellow:#ffffff; --p-blue:#ffffff; --p-pink:#ffffff;
   --font:'Pretendard Variable','Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
@@ -184,7 +184,7 @@ table.t .hl{background:var(--ph);color:var(--ok);font-weight:700}
 .stepper{display:flex;gap:6px;padding:14px 16px 0}
 .stepper div{flex:1;font-size:12px;color:var(--mute);border-top:3px solid var(--line);padding-top:6px}
 .stepper div.on{color:var(--ink);border-top-color:var(--ink);font-weight:700}
-.ta-list{position:absolute;left:0;right:0;top:48px;z-index:6;background:var(--s0);border:1px solid var(--line2);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.14);overflow:hidden;max-height:240px;overflow-y:auto}
+.ta-list{position:absolute;left:0;right:0;top:76px;z-index:6;background:var(--s0);border:1px solid var(--line2);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.14);overflow:hidden;max-height:240px;overflow-y:auto}
 .ta-list button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;padding:11px 12px;text-align:left;border-bottom:1px solid var(--line)}
 .ta-list button:hover,.ta-list button:focus-visible{background:var(--ph)}
 .ta-list mark{background:none;color:var(--ink);font-weight:800;text-decoration:underline;text-underline-offset:3px}

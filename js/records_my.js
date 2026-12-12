@@ -414,7 +414,7 @@ ACT.cSave = t => {
   if (item.color === '기타') item.color = item.colorFree || '기타';
   item.pub = !!(item.productId && item.pub); delete item.reqColor;
   if (id) S.closet = S.closet.map(c => c.id === id ? item : c); else S.closet.unshift(item);
-  save(); toast('저장했어요'); back();
+  save(); toast('저장했어요'); goRecords();
 };
 ACT.cDel = async t => {
   const id = t.dataset.v, c = S.closet.find(x => x.id === id);

@@ -171,10 +171,10 @@ ACT.goLikes = () => { if (stack.at(-1).v !== 'likes') go('likes'); };
 
 /* ---------- 사이즈 측정 ---------- */
 let M = null;
-const newM = (step = 1) => ({ step, cat: '상의', catSet: false, brandId: null, brandFree: false, brandText: '', productId: null, name: '', link: '', photo: null, photoId: null, imgs: [], size: 'M', avail: [], linkInfo: null, linkChart: null, linkBusy: false, free: false, rows: {}, touched: false, open: false });
+const newM = (step = 1) => ({ step, cat: '상의', catSet: false, brandId: null, brandFree: false, brandManual: false, brandText: '', productId: null, name: '', link: '', photo: null, photoId: null, imgs: [], size: 'M', avail: [], linkInfo: null, linkChart: null, linkBusy: false, free: false, rows: {}, touched: false, open: false });
 const mRows = () => PARTS[M.cat].filter(p => M.rows[p] !== undefined && M.rows[p] !== '').length;
 const linkOk = () => /^https?:\/\/[^\s]+\.[^\s]+$/i.test((M.link || '').trim());
-function mReady() { return !!(M.brandId || M.brandFree || M.brandText.trim()) && (M.catSet || !!M.productId || linkOk()) && !!(M.photo || M.productId || (M.linkChart && Object.keys(M.linkChart).length) || (typeof AI !== 'undefined' && AI.on() && linkOk())); }
+function mReady() { return !!(M.brandId || M.brandFree || M.brandManual || M.brandText.trim()) && (M.catSet || !!M.productId || linkOk()) && !!(M.photo || M.productId || (M.linkChart && Object.keys(M.linkChart).length) || (typeof AI !== 'undefined' && AI.on() && linkOk())); }
 const stepper = s => `<div class="stepper"><button class="${s === 1 ? 'on' : 'done'}" data-a="mStep" data-v="1">1 사이즈 입력</button><button class="${s === 2 ? 'on' : ''}" data-a="mStep" data-v="2">2 옷 입력</button><div>3 결과</div></div>`;
 V.measure = () => {
   if (!M) M = newM();
@@ -188,9 +188,9 @@ V.measure = () => {
   <div class="card fill row between" style="padding:11px 14px"><span class="sm"><b>내 신체</b> ${S.body ? `${S.body.h}cm · ${S.body.w}kg · ${esc(S.body.pref)}` : '미입력'}</span><button class="link" data-a="mStep" data-v="1">수정</button></div>
   <div class="field mt16"><label class="f">옷 종류</label><div class="chips">${chipsHTML(CATS, M.catSet || M.productId ? M.cat : '', 'mCat')}</div>${M.catSet || M.productId || linkOk() ? '' : '<p class="xs" style="margin:6px 0 0;color:var(--bad,#d33)">옷 종류를 골라 주세요 · 표 읽기에 꼭 필요해요</p>'}</div>
   <div class="field" style="position:relative"><label class="f" for="ta">브랜드</label>
-    <div class="search"><input id="ta" class="inp" autocomplete="off" placeholder="브랜드 검색 · 목록에 없으면 그대로 입력 (예: ㅇㄴㅋㄹ)" data-i="ta" value="${esc(M.brandText)}" onfocus="taShow()">${ico('search')}</div>
+    <div class="search"><input id="ta" class="inp" autocomplete="off" placeholder="${M.brandManual ? '브랜드명을 직접 입력 (모르면 비워두세요)' : '브랜드 검색 · 눌러서 목록 보기 (예: ㅇㄴㅋㄹ)'}" data-i="ta" value="${esc(M.brandText)}" onfocus="taShow()">${ico('search')}</div>
     <div id="ta-list" hidden></div>
-    <button class="chip ${M.brandFree && !M.brandText.trim() ? 'on' : ''}" data-a="brandFree" aria-pressed="${!!(M.brandFree && !M.brandText.trim())}" style="margin-top:8px">브랜드 모름 · 목록에 없어요 (비워두고 진행)</button>
+    ${M.brandManual ? '<button class="link" data-a="taBackList" style="margin-top:8px;text-decoration:none">‹ 목록에서 고르기</button>' : ''}
     </div>
   ${prods.length ? `<div class="field"><label class="f" for="msel">등록된 상품 불러오기 <span class="mute b sm">선택</span></label><select id="msel" class="inp" data-c="mProd"><option value="">다른 사이트의 상품이에요 (사이즈표 사진을 올릴게요)</option>${prods.map(p => `<option value="${p.id}" ${M.productId === p.id ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select></div>` : ''}
   ${M.productId && prod ? `<div class="card fill row" style="padding:10px 12px;gap:10px;margin-bottom:16px"><span class="ph" style="width:40px;height:48px;flex:none"><span>이미지</span>${pimg(prod.id)}</span><span class="grow sm"><b>${esc(prod.n)}</b><br><span class="mute">${won(prod.pr)}</span></span></div>` : `
@@ -257,10 +257,14 @@ function taList() {
   const q = M.brandText, cnt = id => PR.filter(p => p.b === id && p.c === M.cat).length;
   const hits = BR.map(b => ({ b, m: findIn(b.n, q) || findIn(b.en, q) })).filter(x => !q.trim() || x.m);
   let h = hits.slice(0, 6).map(({ b }) => `<button data-a="taPick" data-v="${b.id}"><span class="logo im" style="width:34px;height:34px;font-size:12px;border-radius:9px">이미지${bimg(b.id)}</span><span class="grow"><b>${hl(b.n, q)}</b> <span class="xs mute">${esc(b.en)}</span></span><span class="xs mute">${M.cat} ${cnt(b.id)}개</span></button>`).join('');
-  return h;
+  if (!h && q.trim()) h = '<div class="ta-none">목록에 없는 브랜드예요</div>';
+  const free = '<button data-a="taFree"><span class="grow"><b>직접 입력하기</b> <span class="xs mute">목록에 없거나 브랜드를 몰라요</span></span><span class="xs mute">✎</span></button>';
+  return free + h;
 }
-window.taShow = () => { if (window._taSkip) { window._taSkip = false; return; } const l = $('#ta-list'); if (!l) return; const h = taList(); l.className = 'ta-list'; l.innerHTML = h; l.hidden = !h; };
+window.taShow = () => { if (window._taSkip) { window._taSkip = false; return; } const l = $('#ta-list'); if (!l) return; if (M.brandManual) { l.hidden = true; return; } const h = taList(); l.className = 'ta-list'; l.innerHTML = h; l.hidden = !h; };
 INP.mName = t => { M.name = t.value; };
+ACT.taFree = () => { M.brandManual = true; M.brandFree = false; M.brandId = null; M.productId = null; reRender(); const i = $('#ta'); if (i) i.focus(); };
+ACT.taBackList = () => { M.brandManual = false; M.brandText = ''; M.brandId = null; reRender(); };
 ACT.brandFree = () => { const on = !(M.brandFree && !M.brandText.trim()); M.brandFree = on; if (on) { M.brandId = null; M.brandText = ''; M.productId = null; } reRender(); };
 INP.ta = t => { M.brandText = t.value; M.brandFree = false; M.brandId = null; M.productId = null; taShow(); mUpdate(); };
 ACT.taPick = t => { const b = brandById[t.dataset.v]; M.brandFree = false; M.brandId = b.id; M.brandText = b.n; M.productId = null; M.rows = {}; reRender(); };

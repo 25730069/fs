@@ -1,0 +1,13 @@
+/* 카테고리·브랜드 화면: 0.5 원본 모양(그림자 없이 옅은 회색 면 + 가는 선)으로 되돌림. theme.css 뒤에 불러와요 */
+.pg-cat { display: contents; }
+.pg-cat .search .inp, .pg-cat .search .inp.rnd { background: #f5f5f5; border: 1px solid transparent; box-shadow: none; }
+.pg-cat .search .inp:focus { border-color: #111; box-shadow: none; }
+.pg-cat .rail { background: #f5f5f5; }
+.pg-cat .rail button.on { background: #fff; }
+.pg-cat .subic { background: #f5f5f5; box-shadow: none; }
+.pg-cat .sub3 button, .pg-cat .initrow button, .pg-cat .sorttg { box-shadow: none; background: none; }
+.pg-cat .initrow button.on { background: #111; color: #fff; }
+.pg-cat .brand-row, .pg-cat .csec, .pg-cat .initrow { box-shadow: none; }
+.pg-cat .chip { background: #f5f5f5; box-shadow: none; }
+.pg-cat .chip.on { background: #111; color: #fff; }
+.pg-cat .pcard6, .pg-cat .pcard, .pg-cat .mini { box-shadow: none; }

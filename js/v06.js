@@ -405,6 +405,8 @@ ACT.phDel6 = t => { const L = phList(); if (!L) return; const i = L.findIndex(x 
 /* ---------- 옷 추가: 어떤 옷 → 산 사이즈 → 입어보니 ---------- */
 let CA = { q: '', pid: null, size: '', fit: '맞아요', pub: true, folder: '', photos: [] };
 const caRes = () => { const q = CA.q.trim(); if (!q) return ''; const hits = PR.filter(p => findIn(p.n, q) || findIn(brandById[p.b].n, q)).slice(0, 6); return hits.length ? `<div class="list" style="margin:8px 0 0">${hits.map(p => `<button class="li" data-a="caPick" data-v="${p.id}" style="padding:10px 4px"><span class="ph" style="width:44px;height:54px;flex:none;border-radius:10px"><span>이미지</span>${pimg(p.id)}</span><span class="grow"><span class="bn6" style="display:block">${esc(brandById[p.b].n)}</span><span style="font-size:14.5px">${esc(p.n)}</span></span></button>`).join('')}</div>` : `<p class="sm mute" style="margin:10px 4px">찾는 옷이 없어요</p>`; };
+/* 옷 저장 뒤: 쌓인 입력 화면(빠른 입력 → 직접 입력 …)을 모두 닫고 기록 화면으로 바로 가요 */
+const goRecords = () => { RK = '내 옷장'; tab('records'); };
 ACT.closetNew = () => { CA = { q: '', pid: null, size: '', fit: '맞아요', pub: true, folder: '', photos: [] }; go('closetAdd', {}); };
 const _closetAddFull = V.closetAdd;
 const qh = (n, t) => `<div class="qh"><small>${n} / 3</small><h2>${t}</h2></div>`;
@@ -482,7 +484,7 @@ ACT.caSave = async () => {
 
     save();
     toast('옷장에 담았어요');
-    back();
+    goRecords();
 
   } catch (error) {
     console.error('옷 추가 및 폴더 저장 실패:', error);
@@ -613,7 +615,7 @@ function flSheet() {
   <div class="field"><label class="f">옷 종류</label><div class="chips">${ch(CATS, s.kinds, 'kinds')}</div></div>
   <div class="field"><label class="f">사이즈 고민</label><div class="chips">${ch(WORRIES.map(w => w[0]), s.worries, 'worries')}</div></div>
   <div class="field"><label class="f">분위기</label><div class="chips">${ch(MOODS, s.moods, 'moods')}</div></div>
-  ${b ? `<div class="field"><label class="f">나에게 맞는 옷</label><div class="chips">${[['', '상관없음'], ['half', '절반 이상'], ['most', '대부분']].map(([v, l]) => `<button class="chip ${s.fitq === v ? 'on' : ''}" data-a="flT" data-k="fitq" data-v="${v}">${l}</button>`).join('')}</div></div>` : ''}</div>
+  </div>
   <div class="row mt16"><button class="btn flat" data-a="flReset" style="width:96px">초기화</button><button class="btn pri grow" id="fl-go" data-a="flApply">${flList(s).length}개 보기</button></div>`);
 }
 ACT.flOpen = () => { FLt = JSON.parse(JSON.stringify(FL)); flSheet(); };
@@ -862,7 +864,7 @@ ACT.fmSave = async () => {
     save();
     toast('저장했어요');
     FM = null;
-    back();
+    goRecords();
 
   } catch (error) {
     console.error('옷장 저장 실패:', error);
