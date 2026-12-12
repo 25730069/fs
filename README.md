@@ -451,12 +451,5 @@ size_chart 부위: 상의·아우터 `어깨 가슴 소매 총장` / 하의 `허
 - 로그인(이메일): `js/auth.js`(클라이언트) · `js/auth-ui.js`(로그인·가입·비밀번호). 옷장 `js/closet-db.js`, 폴더 `js/folder-db.js`, 분석 기록 `js/records-db.js`.
 - 표·접근 규칙(RLS)은 `tools/supabase.sql`. 사진 분석(AI)은 `tools/worker.js` 를 Cloudflare Worker로 배포하고 `aiEndpoint` 에 주소를 넣어요.
 
-## 0.5.6 · 제품 카드 만들기
-- 옷 추가 화면 맨 위 제품 카드 미리보기(product·brand·name·color·features) + 배경 테마 8종(체크·도트·스트라이프 등). 사진을 올리면 배경이 지워져 카드와 옷장 썸네일이 돼요.
-- `js/card_maker.js`, `css/card.css`, `fonts/gaegu-*.woff2`, `js/vendor/bgremoval.mjs`(@imgly/background-removal, **AGPL-3.0** · 화면을 열 때만 로드, 모델은 CDN에서 처음 한 번 내려받음).
-
-## 0.5.7 · 단계형 입력
-- 옷 추가: 정보(링크·종류·브랜드·상품명·사이즈·색상) → 착용감 → 꾸미기(옷 사진·features·화살표 설명) 3단계. 제품 카드 미리보기는 위에 고정, 배경 테마는 미리보기 옆에서 선택.
-- 착용 피드백: 같은 화면(정보는 분석에서 채워진 상태로 착용감부터 시작).
-- 사이즈 측정(옷 입력): 옷 정보 → 옷 사진(누끼) → 사이즈표 3단계. 누끼 사진은 분석 기록 썸네일이 돼요.
-- `js/wizard.js` 추가.
+## 0.5.8 · 단순화
+- 제품 카드·배경 제거 기능과 단계형 입력을 삭제하고, 옷 추가·착용 피드백·사이즈 측정은 기존 스크롤 화면으로 되돌렸어요.
