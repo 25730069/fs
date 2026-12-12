@@ -1,0 +1,8 @@
+# Cloudflare 가 Worker 를 홍콩(HKG) 등 Gemini 가 막은 지역에서 실행하면 "User location is not supported" 가 나와요.
+# 아래처럼 실행 지역을 Gemini 가 되는 곳으로 고정하세요. (대시보드: Worker → Settings → Runtime → Placement)
+name = "fitsense-ai-worker"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[placement]
+region = "gcp:us-east4"   # 미국 동부(버지니아). 안 되면 mode = "smart" 로 바꿔 보세요

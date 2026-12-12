@@ -11,3 +11,9 @@
 .pg-cat .chip { background: #f5f5f5; box-shadow: none; }
 .pg-cat .chip.on { background: #111; color: #fff; }
 .pg-cat .pcard6, .pg-cat .pcard, .pg-cat .mini { box-shadow: none; }
+
+/* 상단(탭·성별·검색)은 스크롤해도 고정 */
+.pg-cat .cat-head { position: sticky; top: 0; z-index: 20; background: #fff; padding-top: 2px; }
+.pg-cat .catwrap .rail { top: var(--cathead, 150px); }
+.pg-cat .csec { scroll-margin-top: calc(var(--cathead, 150px) + 4px); }
+.pg-cat .catmain { padding-bottom: 70vh; }   /* 마지막 카테고리(원피스)도 위쪽 기준선까지 올라올 수 있게 여백 */

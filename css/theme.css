@@ -40,9 +40,12 @@ body .viewtg button.on { background: var(--surf); box-shadow: var(--sh-1); }
 .pwr6 span.on { background: #111; }
 
 /* ---------- 폴더: 원래 구조(옷 썸네일 카드) · 원래 파스텔 색 ---------- */
-.c-y { background: #F6EE9E; } .c-b { background: #BFE3F5; } .c-g { background: #F2F2F2; } .c-n { background: #CFE9B8; }
-.c-p { background: #F7CFE0; } .c-l { background: #DCD6F7; } .c-o { background: #FAD9BF; }
-.fc, .mf, .fh { box-shadow: var(--sh-1); }
+.c-y, .c-b, .c-g, .c-n, .c-p, .c-l, .c-o { background: var(--ctl); }
+.fc.c-y, .fc.c-b, .fc.c-g, .fc.c-n, .fc.c-p, .fc.c-l, .fc.c-o,
+.mf.c-y, .mf.c-b, .mf.c-g, .mf.c-n, .mf.c-p, .mf.c-l, .mf.c-o,
+.fh.c-y, .fh.c-b, .fh.c-g, .fh.c-n, .fh.c-p, .fh.c-l, .fh.c-o { background: #fff; }
+.fc, .mf, .fh { box-shadow: var(--sh-2); }
+.fc-ph i { background: var(--ctl); }
 .mf.new { background: var(--surf); border: 0; }
 
 /* ---------- 홈 위젯 ---------- */
@@ -78,3 +81,21 @@ body .viewtg button.on { background: var(--surf); box-shadow: var(--sh-1); }
 .cm-k.k-c { background: var(--ctl); }
 .cm-fab { box-shadow: var(--sh-3); }
 .cm-sim { color: #111; text-decoration: underline; text-underline-offset: 2px; }
+
+
+/* ---------- 폴더 검색줄 ---------- */
+.flbar { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; }
+.flbar .search { flex: 1; min-width: 0; }
+.flbar .search .inp.rnd { height: 46px; border-radius: 14px; background: var(--ctl); box-shadow: none; font-size: 15px; padding-left: 42px; }
+.flbar .search svg { left: 14px; top: 13px; width: 20px; height: 20px; }
+.flbar .fbtn6 { width: 46px; height: 46px; border-radius: 14px; background: var(--ctl); box-shadow: none; }
+.flbar .fbtn6.on { background: #111; color: #fff; }
+
+/* ---------- 하트: 폴더 아이콘의 좋아요 색으로 통일 ---------- */
+:root { --heart: #8d3555; }
+.hb.on svg, .ib.heart.on svg, .btn3 .heart.on svg { fill: #8d3555 !important; stroke: #8d3555 !important; }
+.act.heart.on { background: #fff0f5; border-color: #8d3555; color: #8d3555; }
+.act.heart.on svg { fill: #8d3555; stroke: #8d3555; }
+.btn.liked { background: #8d3555; border-color: #8d3555; color: #fff; }
+.cbtn.lt.hb6.on { background: #fff0f5; color: #8d3555; border: 1.5px solid #8d3555; }
+.cbtn.lt.hb6.on .ico { fill: #8d3555; stroke: #8d3555; }

@@ -55,10 +55,11 @@ function brandCatHTML() {
 function catSpy() {
   const v = $('#view'), secs = [...document.querySelectorAll('.csec')], btns = [...document.querySelectorAll('.rail button')];
   if (!v || !secs.length || !btns.length) return;
-  const line = v.getBoundingClientRect().top + 110;
+  const hd = document.getElementById('cat-head'), hh = hd ? hd.offsetHeight : 0;
+  v.style.setProperty('--cathead', hh + 'px');
+  const line = v.getBoundingClientRect().top + hh + 16;
   let cur = secs[0];
   secs.forEach(sec => { if (sec.getBoundingClientRect().top <= line) cur = sec; });
-  if (v.scrollTop + v.clientHeight >= v.scrollHeight - 6) cur = secs.at(-1);
   const id = cur.id.replace(/^sec-/, '');
   btns.forEach(b => b.classList.toggle('on', b.dataset.v === id));
 }
@@ -85,9 +86,9 @@ function brandSearchHTML() {
   <div class="sec" style="padding-top:12px"><div class="sec-h"><h3>상품 ${ps.length}</h3>${ps.length > 6 ? `<button class="link" ${plAttr({ q })}>전체 보기 ›</button>` : ''}</div></div>${pgridHTML(sortProducts(ps).slice(0, 9))}`;
 }
 const brandContent = () => BF.q.trim() ? brandSearchHTML() : BF.tab === 'cat' ? brandCatHTML() : brandListHTML();
-V.brand = () => `<div class="pg-cat"><div class="tabs t0">${[['cat', '카테고리'], ['brand', '브랜드']].map(([k, l]) => `<button class="${BF.tab === k ? 'on' : ''}" data-a="btab" data-v="${k}">${l}</button>`).join('')}</div>
+V.brand = () => `<div class="pg-cat"><div class="cat-head" id="cat-head"><div class="tabs t0">${[['cat', '카테고리'], ['brand', '브랜드']].map(([k, l]) => `<button class="${BF.tab === k ? 'on' : ''}" data-a="btab" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="sub3" role="tablist" aria-label="성별">${['전체', '남성', '여성'].map(g => `<button role="tab" aria-selected="${BF.g === g}" class="${BF.g === g ? 'on' : ''}" data-a="bGender" data-v="${g}">${g}</button>`).join('')}</div>
-  <div class="pad" style="padding:0 16px 8px"><div class="search"><input id="bq" class="inp" data-i="bq" value="${esc(BF.q)}" placeholder="브랜드·상품 검색 (초성 가능)" autocomplete="off">${ico('search')}</div></div>
+  <div class="pad" style="padding:0 16px 8px"><div class="search"><input id="bq" class="inp" data-i="bq" value="${esc(BF.q)}" placeholder="브랜드·상품 검색 (초성 가능)" autocomplete="off">${ico('search')}</div></div></div>
   <div id="bcontent">${brandContent()}</div><div style="height:20px"></div></div>`;
 INP.bq = t => { BF.q = t.value; $('#bcontent').innerHTML = brandContent(); syncCars(); };
 ACT.btab = t => { BF.tab = t.dataset.v; BF.q = ''; reRender(); $('#view').scrollTop = 0; };

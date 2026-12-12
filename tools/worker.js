@@ -15,6 +15,7 @@
    - AI              (Binding: Workers AI)  이름은 꼭 AI
    - ALLOWED_ORIGINS (Text)    허용할 주소(쉼표로 구분). 예) https://25730069.github.io,http://localhost:8000
    - GEMINI_API_KEY  (Secret)        GEMINI_MODEL (Text, 선택)  GEMINI_FALLBACK_MODELS (Text, 선택, 쉼표 구분)
+   - GEMINI_BASE     (Text, 선택)    Gemini 주소를 바꿀 때(예: 지역 제한을 피하는 프록시·AI Gateway 주소). 비우면 기본 주소
    - ANTHROPIC_API_KEY (Secret, 선택) CLAUDE_MODEL (Text, 선택) 기본 claude-haiku-5-5
    - USE_WORKERS_AI  (Text, 선택)    on 이면 Llama 를 마지막 순서로 써요. WORKERS_AI_MODEL 로 모델 변경
    응답에는 provider(어느 AI가 읽었는지)와 tried(실패한 시도)가 들어 있어요 → 브라우저 콘솔에서 바로 원인 확인 */
@@ -25,7 +26,7 @@ const NEXT_MODEL_STATUS = new Set([404, 429]);   // 이 모델은 못 씀(없음
 const PHOTO_DEADLINE_MS = 40000;                 // 사진: 앱(60초)보다 짧게. 18초면 첫 모델이 느릴 때 다음 모델을 못 써요
 const LINK_DEADLINE_MS = 32000;                  // 링크: 페이지 읽기 + AI 호출이라 더 길게
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const WORKER_VER = '0.5.2';   // 앱이 "서버(Worker)가 최신인지" 알아보는 용도
+const WORKER_VER = '0.5.3';   // 앱이 "서버(Worker)가 최신인지" 알아보는 용도
 const PARTS = {
   상의: ['어깨', '가슴', '소매', '총장'], 아우터: ['어깨', '가슴', '소매', '총장'],
   하의: ['허리', '힙', '허벅지', '총장'], 원피스: ['어깨', '가슴', '허리', '총장']
@@ -167,7 +168,7 @@ async function readWithGemini(env, parts, schema, t0, tried, deadline) {
       const payload = JSON.stringify({ contents: [{ parts }], generationConfig: config(model, plain) });
       let r;
       try {
-        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        r = await fetch(`${String(env.GEMINI_BASE || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '')}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: payload
         });
       } catch (e) { tried.push({ provider: 'gemini', model, status: 0, message: 'network' }); break; }
@@ -177,11 +178,13 @@ async function readWithGemini(env, parts, schema, t0, tried, deadline) {
       }
       let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (e) { }
       tried.push({ provider: 'gemini', model, status: r.status, message: msg.slice(0, 160) });
+      if (/location is not supported/i.test(msg)) { tried[tried.length - 1].geo = true; break; }   // 이 Worker 가 돌고 있는 지역을 Gemini 가 막은 것 → 다른 모델도 똑같이 실패하니 바로 다음 AI(Claude)로
       if (r.status === 400 && attempt === 0 && !plain) { plain = true; continue; }   // 설정값(thinkingConfig 등)을 모르는 모델이면 기본 설정으로 한 번 더
       if (RETRY_STATUS.has(r.status) && attempt === 0 && Date.now() - t0 + delay < deadline) { await sleep(delay); continue; }
       break;
     }
     const last = tried[tried.length - 1];
+    if (last && last.geo) break;
     if (!(last && (RETRY_STATUS.has(last.status) || NEXT_MODEL_STATUS.has(last.status) || last.status === 0 || last.status === 400))) break;   // 403(키 문제)은 다음 모델도 똑같이 실패
   }
   return undefined;   // 못 읽음(실패)
@@ -364,7 +367,8 @@ export default {
     if (parsed === undefined) {
       // 앱은 429를 "오늘 분석 횟수를 모두 썼어요"로 안내해요. 시도한 것이 모두 한도 오류일 때만 429
       const quota = quotaOnly(tried);
-      return json({ error: quota ? 'quota' : 'upstream', tried }, quota ? 429 : 502, cors);
+      const geo = tried.some(t => t.geo);
+      return json({ error: quota ? 'quota' : geo ? 'geo' : 'upstream', tried, colo: (request.cf && request.cf.colo) || '' }, quota ? 429 : 502, cors);
     }
     const out = sanitize(parsed || { sizes: [] }, cat), ll = parsed && parsed.looksLike;
     out.ver = WORKER_VER; out.provider = (parsed && parsed._provider) || ''; if (tried.length) out.tried = tried;   // 원인 확인용

@@ -30,7 +30,7 @@ const AI = (() => {
     catch (e) { console.error('[AI] 요청 실패(주소·CORS·ALLOWED_ORIGINS 확인)', e); throw Object.assign(fail(e.name === 'AbortError' ? 'timeout' : navigator.onLine ? 'server' : 'offline'), { retry: true, detail: '서버에 연결하지 못했어요 (' + (e.name || 'Error') + ') · 주소 또는 ALLOWED_ORIGINS 확인' }); }
     finally { clearTimeout(tm); }
     if (res.status === 429) throw fail('quota');
-    if (!res.ok) { let tx = ''; try { tx = await res.text(); console.error('[AI] 분석 서버 응답 ' + res.status, tx); } catch (e) { } let why = ''; try { why = triedText(JSON.parse(tx).tried); } catch (e) { } throw Object.assign(fail('server'), { retry: false, detail: '서버 응답 ' + res.status + (why ? ' · ' + why : ' · ' + tx.slice(0, 200)) }); }
+    if (!res.ok) { let tx = ''; try { tx = await res.text(); console.error('[AI] 분석 서버 응답 ' + res.status, tx); } catch (e) { } let why = '', geo = ''; try { const j = JSON.parse(tx); why = triedText(j.tried); if (j.error === 'geo') geo = '⚠ Gemini 가 Worker 실행 지역(' + (j.colo || '?') + ')을 막았어요. Cloudflare Worker → Settings → Runtime → Placement 를 지역 고정(gcp:us-east4)으로 바꾸거나 ANTHROPIC_API_KEY 를 추가해 주세요 · '; } catch (e) { } throw Object.assign(fail('server'), { retry: false, detail: geo + '서버 응답 ' + res.status + (why ? ' · ' + why : ' · ' + tx.slice(0, 200)) }); }
     let data; try { data = await res.json(); } catch (e) { throw fail('server'); }
     console.log('[AI] 읽은 AI:', data.provider || '(없음)', '· 사이즈', (data.sizes || []).map(s => s.size).join(', ') || '없음', data.tried ? '· 실패한 시도 ' + triedText(data.tried) : '');
     const chart = clean(data, cat);

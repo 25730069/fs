@@ -116,7 +116,7 @@ V.community = () => {
   const kinds = ['전체', ...CM_KINDS];
   return `${topbar('커뮤니티', { right: `<button class="ib" data-a="cmWrite" aria-label="글쓰기">${ico('plus')}</button>` })}
   <div class="tabs t0">${kinds.map(k => `<button class="${CMF.kind === k ? 'on' : ''}" data-a="cmKind" data-v="${k}">${k}</button>`).join('')}</div>
-  <div class="chips scroll" style="padding:14px 16px 4px">${b ? `<button class="chip ${CMF.sim ? 'on' : ''}" data-a="cmSimT">비슷한 체형만</button>` : ''}${chipsHTML(['전체', ...CATS], CMF.c, 'cmCat')}</div>
+  <div class="chips scroll" style="padding:14px 16px 4px">${chipsHTML(['전체', ...CATS], CMF.c, 'cmCat')}</div>
   <div class="row between" style="padding:8px 16px"><span class="sm mute">${rs.length.toLocaleString('ko-KR')}개</span><select class="inp sel6" data-c="cmSort" aria-label="정렬"><option value="new" ${CMF.sort === 'new' ? 'selected' : ''}>최신순</option><option value="rep" ${CMF.sort === 'rep' ? 'selected' : ''}>답글 많은 순</option>${b ? `<option value="sim" ${CMF.sort === 'sim' ? 'selected' : ''}>비슷한 체형순</option>` : ''}</select></div>
   <div class="cm-list">${rs.slice(0, CMF.n).map(x => cmCard(x)).join('') || `<div class="empty">조건에 맞는 글이 없어요<br><button class="btn s pri mt12" data-a="cmWrite">첫 글 쓰기</button></div>`}</div>
   ${rs.length > CMF.n ? `<div class="pad"><button class="btn flat full" data-a="cmMore">더 보기</button></div>` : ''}
