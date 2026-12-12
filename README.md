@@ -450,3 +450,7 @@ size_chart 부위: 상의·아우터 `어깨 가슴 소매 총장` / 하의 `허
 - `js/config.js` 의 `supabaseUrl` · `supabaseAnonKey`(공개용 키만, 비밀 키 금지)가 채워져 있으면 브랜드·상품·후기는 DB에서, 비어 있으면 `data/*.json` 에서 읽어요.
 - 로그인(이메일): `js/auth.js`(클라이언트) · `js/auth-ui.js`(로그인·가입·비밀번호). 옷장 `js/closet-db.js`, 폴더 `js/folder-db.js`, 분석 기록 `js/records-db.js`.
 - 표·접근 규칙(RLS)은 `tools/supabase.sql`. 사진 분석(AI)은 `tools/worker.js` 를 Cloudflare Worker로 배포하고 `aiEndpoint` 에 주소를 넣어요.
+
+## 0.5.6 · 제품 카드 만들기
+- 옷 추가 화면 맨 위 제품 카드 미리보기(product·brand·name·color·features) + 배경 테마 8종(체크·도트·스트라이프 등). 사진을 올리면 배경이 지워져 카드와 옷장 썸네일이 돼요.
+- `js/card_maker.js`, `css/card.css`, `fonts/gaegu-*.woff2`, `js/vendor/bgremoval.mjs`(@imgly/background-removal, **AGPL-3.0** · 화면을 열 때만 로드, 모델은 CDN에서 처음 한 번 내려받음).

@@ -57,7 +57,8 @@
         .order('created_at', { ascending: false })
     );
 
-    S.closet = rows.map(fromRow);
+    const prev = new Map((S.closet || []).map(c => [c.id, c]));   // 서버에 없는 사진·썸네일·특징은 기기에 있던 값을 이어 써요
+    S.closet = rows.map(row => { const it = fromRow(row), o = prev.get(it.id); if (o) ['photos', 'thumb', 'cardBg', 'features', 'notes'].forEach(k => { if (o[k] !== undefined) it[k] = o[k]; }); return it; });
 
     console.log('내 옷장 불러오기 성공:', S.closet.length);
 

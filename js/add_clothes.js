@@ -8,9 +8,10 @@ const SIZE_GROUPS = {
   '허리': ['24', '25', '26', '27', '28', '29', '30', '31', '32', '33', '34', '36'],
   '프리': ['FREE']
 };
+const LNK = () => FM.fbRid ? '분석한 사이즈' : '링크';
 const sizeTabsFor = () => {
   const tabs = [];
-  if (FM.linkSizes && FM.linkSizes.length) tabs.push(['링크', FM.linkSizes]);
+  if (FM.linkSizes && FM.linkSizes.length) tabs.push([LNK(), FM.linkSizes]);
   const mp = matchProd(); if (mp && (mp.sz || []).length) tabs.push(['상품', mp.sz]);
   Object.entries(SIZE_GROUPS).forEach(([k, v]) => tabs.push([k, v]));
   return tabs;
@@ -18,16 +19,19 @@ const sizeTabsFor = () => {
 const sizeTabNow = tabs => {
   if (FM.sizeTab && tabs.some(t => t[0] === FM.sizeTab)) return FM.sizeTab;
   if (FM.size) { const t = tabs.find(t => t[1].includes(FM.size)); if (t) return t[0]; }
-  return tabs[0][0] === '링크' || tabs[0][0] === '상품' ? tabs[0][0] : (FM.cat === '하의' ? '허리' : '알파벳');
+  return tabs[0][0] === LNK() || tabs[0][0] === '상품' ? tabs[0][0] : (FM.cat === '하의' ? '허리' : '알파벳');
 };
+const COLOR_EN = { black: '블랙', white: '화이트', gray: '그레이', grey: '그레이', charcoal: '차콜', ivory: '아이보리', beige: '베이지', brown: '브라운', navy: '네이비', blue: '블루', khaki: '카키', green: '그린', red: '레드', pink: '핑크', yellow: '옐로우', orange: '오렌지', purple: '퍼플', mint: '민트', cream: '아이보리' };
+const guessBrand = n => { const m = /^\s*(?:\[[^\]]*\]\s*)?([가-힣A-Za-z0-9&.'+-]{2,14})(?=\s|\[|_)/.exec(String(n || '')); if (!m) return ''; const b = BR.find(x => x.n === m[1] || (x.en && x.en.toLowerCase() === m[1].toLowerCase())); return b ? b.n : (/^(여성|남성|남자|여자|\d|신상|단독|무료|오늘|당일)/.test(m[1]) ? '' : m[1]); };
 const addUrlOk = u => /^https?:\/\/\S+\.\S+/.test((u || '').trim());
 
 function addLinkStatus() {
   if (FM.linkBusy) return '상품 페이지를 읽는 중이에요… (최대 30초)';
   const i = FM.linkInfo; if (!i) return '';
   const nm = i.name ? `“${esc(i.name)}” ` : '';
-  if (i.status === 'ok') return `✓ ${nm}· 브랜드·상품명·종류·사이즈를 채웠어요`;
-  if (i.status === 'no_chart') return `${nm}· 상품명만 가져왔어요. 사이즈는 직접 골라 주세요`;
+  if (i.got && i.got.length) return `✓ ${nm}· ${i.got.join('·')}을(를) 채웠어요${i.got.includes('사이즈') ? '' : ' · 사이즈는 직접 골라 주세요'}`;
+  if (i.status === 'ok') return `✓ ${nm}· 불러왔어요`;
+  if (i.status === 'no_chart') return `${nm}· 상품명만 가져왔어요. 나머지는 직접 입력해 주세요`;
   if (i.status === 'blocked') return '이 사이트는 열 수 없었어요. 직접 입력해 주세요';
   if (i.status === 'bad_url') return '링크 주소를 확인해 주세요 (https:// 로 시작해야 해요)';
   return esc(i.msg || '링크를 읽지 못했어요');
@@ -40,13 +44,14 @@ function addForm(p) {
   const tgrp = FM.id ? '' : `<div class="af-link"><label class="f" for="af-url">상품 링크로 불러오기 <span class="mute xs b">(선택)</span></label>
     <div class="af-row"><input id="af-url" class="inp" data-i="afUrl" value="${esc(FM.link || '')}" placeholder="상품 페이지 주소를 붙여넣어 주세요" inputmode="url" autocomplete="off"><button class="af-go" data-a="afLink" ${FM.linkBusy ? 'disabled' : ''}>${FM.linkBusy ? '읽는 중' : '불러오기'}</button></div>
     <div class="af-st ${FM.linkInfo && FM.linkInfo.status === 'ok' ? 'ok' : ''}" id="af-st">${addLinkStatus()}</div></div>`;
-  return `${topbar(FM.id ? '옷 수정' : '옷 추가', { left: 'close' })}<div class="pg-add">
-  ${tgrp}
-  <div class="af-sec"><div class="field"><label class="f">종류</label><div class="chips af-cats">${chipsHTML(CATS, FM.cat, 'fmCat')}</div></div>
-   <div class="field fmf"><label class="f" for="fm-b">브랜드 <span class="mute xs b">(선택)</span></label><input id="fm-b" class="inp" data-i="fm" data-k="brand" value="${esc(FM.brand)}" placeholder="브랜드 이름" autocomplete="off"><div id="fm-sg-brand"></div></div>
-   <div class="field fmf"><label class="f" for="fm-n">상품명 <span class="mute xs b">(선택)</span></label><input id="fm-n" class="inp" data-i="fm" data-k="name" value="${esc(FM.name)}" placeholder="상품명" autocomplete="off"><div id="fm-sg-name"></div></div>
-   <div class="field"><label class="f">산 사이즈</label>
-    <div class="af-tabs">${tabs.map(([k]) => `<button class="${k === tab ? 'on' : ''}" data-a="afSizeTab" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+  const fb = !!FM.fbRid;
+  return `${topbar(fb ? '착용 피드백' : FM.id ? '옷 수정' : '옷 추가', { left: 'close' })}<div class="pg-add${fb ? ' fb' : ''}">
+  ${fb ? fbHead() : tgrp}
+  <div class="af-sec"><div class="field af-id"><label class="f">종류</label><div class="chips af-cats">${chipsHTML(CATS, FM.cat, 'fmCat')}</div></div>
+   <div class="field fmf af-id"><label class="f" for="fm-b">브랜드 <span class="mute xs b">(선택)</span></label><input id="fm-b" class="inp" data-i="fm" data-k="brand" value="${esc(FM.brand)}" placeholder="브랜드 이름" autocomplete="off"><div id="fm-sg-brand"></div></div>
+   <div class="field fmf af-id"><label class="f" for="fm-n">상품명 <span class="mute xs b">(선택)</span></label><input id="fm-n" class="inp" data-i="fm" data-k="name" value="${esc(FM.name)}" placeholder="상품명" autocomplete="off"><div id="fm-sg-name"></div></div>
+   <div class="field"><label class="f">사이즈</label>
+    <div class="af-dd"><select class="af-sel" data-c="afSizeTab" aria-label="사이즈 종류">${tabs.map(([k]) => `<option value="${esc(k)}" ${k === tab ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div>
     <div class="szs af-szs">${list.map(s => `<button class="${FM.size === s ? 'on' : ''}" data-a="fmSize" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>
    <div class="field" style="margin-bottom:0"><label class="f">색상 <span class="mute xs b">(선택)</span>${FM.color ? ` <b class="af-cn">${esc(FM.color)}</b>` : ''}</label>
     <div class="af-colors">${COLOR_ORD.map(c => `<button class="${FM.color === c ? 'on' : ''}" data-a="fmColor" data-v="${esc(c)}" aria-label="${esc(c)}" aria-pressed="${FM.color === c}"><i style="background:${COLOR_HEX[c]}"></i></button>`).join('')}</div></div></div>
@@ -54,8 +59,8 @@ function addForm(p) {
    <div class="field"><label class="f">부위별 <span class="mute xs b">(선택)</span></label>${(PARTS[FM.cat] || []).map(pt => `<div class="pt6"><span>${pt}</span><div>${PARTV(pt).map(v => `<button class="${FM.parts[pt] === v ? 'on' : ''}" data-a="fmPart" data-p="${pt}" data-v="${v}">${v}</button>`).join('')}</div></div>`).join('')}</div>
    <div class="field" style="margin-bottom:0"><label class="f" for="fm-m">메모 <span class="mute xs b">(선택)</span></label><textarea id="fm-m" class="inp ta6" rows="3" maxlength="300" data-i="fm" data-k="memo" placeholder="입어본 느낌을 자유롭게 적어 주세요">${esc(FM.memo)}</textarea><div class="xs mute" style="text-align:right;margin-top:4px"><span id="fm-mc">${FM.memo.length}</span>/300</div></div></div>
   ${phBox(FM.photos || (FM.photos = []))}
-  <div class="opts">${mp ? `<div class="opt"><span>후기로 공개<small>${S.body ? S.body.h + ' · ' + S.body.w + '와 함께 보여요' : ''}</small></span>${swHTML(FM.pub, 'fmPub')}</div>` : `<div class="opt"><small style="margin:0">상품 목록에 있는 옷은 후기로 공개할 수 있어요</small></div>`}</div>
-  ${FM.id ? `<div class="pad"><button class="link" data-a="cDel" data-v="${FM.id}">이 옷 삭제</button></div>` : ''}</div><div style="height:100px"></div><div class="dock"><button class="btn pri full" data-a="fmSave">저장</button></div>`;
+  ${mp && !fb ? `<div class="opts"><div class="opt"><span>후기로 공개<small>${S.body ? S.body.h + ' · ' + S.body.w + '와 함께 보여요' : ''}</small></span>${swHTML(FM.pub, 'fmPub')}</div></div>` : ''}
+  ${FM.id && !fb ? `<div class="pad"><button class="link" data-a="cDel" data-v="${FM.id}">이 옷 삭제</button></div>` : ''}</div><div style="height:100px"></div><div class="dock"><button class="btn pri full" data-a="${fb ? 'fbSave2' : 'fmSave'}">저장</button></div>`;
 }
 
 /* 이전 단계형 화면 대신 항상 통합 화면으로 들어가요 */
@@ -68,7 +73,7 @@ V.closetAdd = p => {
 ACT.closetNew = () => { FM = newFM(); if (typeof CA !== 'undefined') CA.pid = null; go('closetAdd', { full: 1 }); };
 ACT.caFree = ACT.closetNew;
 
-ACT.afSizeTab = t => { FM.sizeTab = t.dataset.v; const y = $('#view').scrollTop; reRender(); $('#view').scrollTop = y; };
+CHG.afSizeTab = t => { FM.sizeTab = t.value; const y = $('#view').scrollTop; reRender(); $('#view').scrollTop = y; };
 INP.afUrl = t => { FM.link = t.value; };
 ACT.afLink = async () => {
   const url = (FM.link || '').trim();
@@ -80,9 +85,47 @@ ACT.afLink = async () => {
     if (g && g !== snap.cat) { snap.cat = g; snap.parts = {}; r = await AI.readLink(url, g); }
     snap.linkInfo = { status: r.status, name: r.name };
     if (r.name) snap.name = r.name.slice(0, 60);
+    if (!r.brand && r.name) r.brand = guessBrand(r.name);   // 상품명 맨 앞 단어가 브랜드인 쇼핑몰이 많아요
     if (r.brand) { const b = BR.find(x => x.n === r.brand || (x.en && x.en.toLowerCase() === r.brand.toLowerCase())); snap.brand = b ? b.n : r.brand; }
-    const sizes = Object.keys(r.chart || {}); snap.linkSizes = sizes; snap.sizeTab = sizes.length ? '링크' : snap.sizeTab; if (sizes.length && !sizes.includes(snap.size)) snap.size = '';
+    const sizes = Object.keys(r.chart || {}).length ? Object.keys(r.chart) : (r.sizeOptions || []); snap.linkSizes = sizes; snap.sizeTab = sizes.length ? '링크' : snap.sizeTab; if (sizes.length && !sizes.includes(snap.size)) snap.size = '';
     const mp = matchProd(); if (mp) { snap.cat = mp.c; }
+    const hit = (r.colors || []).map(c => COLOR_ORD.find(k => String(c).includes(k) || (COLOR_EN[String(c).toLowerCase()] === k))).filter(Boolean); if (hit.length === 1) snap.color = hit[0];
+    snap.linkInfo.got = [snap.brand && '브랜드', snap.name && '상품명', sizes.length && '사이즈', hit.length === 1 && '색상'].filter(Boolean);
   } catch (e) { snap.linkInfo = { status: 'error', msg: (e.message || '링크를 읽지 못했어요') }; }
   snap.linkBusy = false; if (FM === snap) { const y = $('#view').scrollTop; reRender(); $('#view').scrollTop = y; }
+};
+
+
+/* ---------- 착용 피드백: 옷 추가와 같은 폼을 써요 ---------- */
+function fbHead() {
+  const A = S.records.find(r => r.id === FM.fbRid) || {}, ph = S.photos.find(x => x.id === A.chartPhotoId);
+  return `<div class="af-sec af-fbh"><div class="row" style="gap:10px;align-items:center"><div class="grow" style="min-width:0"><b class="ellip" style="display:block">${esc(FM.name || FM.brand || '분석한 옷')}</b><span class="xs mute">${esc(FM.brand || '')}${FM.brand ? ' · ' : ''}추천 ${esc(A.rec || '')} · ${esc(A.date || '')}</span></div>
+    ${ph ? `<img class="af-th" src="${ph.src}" alt="올린 사이즈표">` : ''}</div>
+    ${A.link ? `<a class="af-lk" href="${esc(A.link)}" target="_blank" rel="noopener noreferrer">상품 링크 열기</a>` : ''}</div>`;
+}
+const _ba = window.buildAnalysis;
+window.buildAnalysis = d => { const A = _ba(d); A.linkSizes = (d.linkSizes || []).slice(); A.linkColors = (d.linkColors || []).slice(); A.chartPhotoId = d.photoId || null; return A; };
+const _al = window.applyLink;
+window.applyLink = (r, url) => {
+  _al(r, url);
+  const sz = Object.keys(r.chart || {}).length ? Object.keys(r.chart) : (r.sizeOptions || []);
+  M.linkSizes = sz; M.linkColors = r.colors || [];
+  if (!(M.avail || []).length && !(r.chart && Object.keys(r.chart).length)) { const ok = sz.filter(x => (typeof SZ !== 'undefined' ? SZ : []).includes(x)); if (ok.length) M.avail = ok; }
+};
+ACT.fbOpen = t => {
+  const A = S.records.find(r => r.id === t.dataset.v); if (!A) return;
+  const f = A.fb || {}, back = { 작음: '작아요', 정핏: '맞아요', 여유: '커요' };
+  const sizes = (A.linkSizes && A.linkSizes.length) ? A.linkSizes : Object.keys(A.chart || {});
+  FB = { ...newFB(A.cat), rating: f.rating || 0, kw: [...(f.kw || [])] };   // 별점·키워드는 예전 기록을 그대로 보존해요
+  FM = { ...newFM(), fbRid: A.id, cat: A.cat, brand: A.brandName && A.brandName !== '브랜드 미입력' ? A.brandName : '', name: A.productName || '', size: f.size || A.rec || '',
+    color: f.color || '', fit: back[f.overall] || '맞아요', parts: { ...(f.parts || {}) }, photos: (f.photos || []).map(x => ({ ...x })), memo: f.memo || '', link: A.link || '', linkSizes: sizes, sizeTab: sizes.length ? '분석한 사이즈' : null };
+  FMS.set(FM, JSON.stringify(FM)); go('feedback', { rid: A.id });
+};
+V.feedback = p => { if (!FM || FM.fbRid !== p.rid) ACT.fbOpen({ dataset: { v: p.rid } }); FB.color = FM.color; FB.photos = FM.photos; FB.memoEdited = !!FM.memo; return addForm({}); };
+ACT.fbSave2 = () => {
+  const A = S.records.find(r => r.id === FM.fbRid); if (!A) return;
+  if (!FM.size.trim()) { toast('입은 사이즈를 골라 주세요'); return; }
+  const first = !A.moved;
+  A.fb = { color: FM.color || '', rating: FB.rating || 0, size: FM.size.trim(), overall: { 작아요: '작음', 맞아요: '정핏', 커요: '여유' }[FM.fit], parts: { ...FM.parts }, kw: [...(FB.kw || [])], memo: FM.memo.trim(), photos: FM.photos.map(x => ({ ...x })), date: today() };
+  moveToCloset(A); save(); toast(first ? '피드백을 저장했어요 · 내 옷장으로 옮겨졌어요' : '피드백을 수정했어요'); FM = null; back();
 };

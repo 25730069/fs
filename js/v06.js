@@ -184,7 +184,7 @@ V.folderpick = p => {
   const list = S.closet.filter(c => (FPC === '전체' || c.cat === FPC) && (!q || findIn(c.name, q) || findIn(c.brand, q)));
   return `${topbar(f.name, { left: 'back' })}
   ${fbar('fp-q', 'fpq', '내 옷장에서 찾기', FPQ, FPC !== '전체' ? 1 : 0, 'fpFilter')}<div style="height:12px"></div>
-  ${list.length ? `<div class="pgrid3">${list.map(c => { const on = f.items.includes(c.id), pr = prodById[c.productId]; return `<button class="pk ${on ? 'on' : ''}" data-a="fpTog" data-v="${c.id}" data-f="${f.id}"><span class="ph"><span>이미지</span>${pr ? pimg(pr.id) : ''}<i class="ck">${on ? '✓' : ''}</i></span><b class="bn6">${esc(c.brand || '')}</b><span class="xs mute">${esc(c.size)} · ${OVL[c.overall] || ''}</span></button>`; }).join('')}</div>` : `<div class="empty"><b class="en">담을 옷이 없어요</b><div class="mt12"><button class="btn s pri" data-a="closetNew">옷 추가하기</button></div></div>`}
+  ${list.length ? `<div class="pgrid3">${list.map(c => { const on = f.items.includes(c.id), pr = prodById[c.productId]; return `<button class="pk ${on ? 'on' : ''}" data-a="fpTog" data-v="${c.id}" data-f="${f.id}"><span class="ph"><span>이미지</span>${c.thumb ? `<img src="${c.thumb}" alt="" style="width:100%;height:100%;object-fit:contain;padding:8%;box-sizing:border-box">` : pr ? pimg(pr.id) : ''}<i class="ck">${on ? '✓' : ''}</i></span><b class="bn6">${esc(c.brand || '')}</b><span class="xs mute">${esc(c.size)} · ${OVL[c.overall] || ''}</span></button>`; }).join('')}</div>` : `<div class="empty"><b class="en">담을 옷이 없어요</b><div class="mt12"><button class="btn s pri" data-a="closetNew">옷 추가하기</button></div></div>`}
   <div style="height:90px"></div><div class="dock"><button class="btn pri full" data-a="fpDone" data-v="${f.id}">폴더에 담기</button></div>`;
 };
 INP.fpq = t => { FPQ = t.value; reRender(); const i = $('#fp-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } };
@@ -781,7 +781,7 @@ const PARTV = p => p === '총장' ? ['짧은 편', '적당', '긴 편'] : ['타�
 const MEMO_TAGS = { 상의: ['소매가 짧아요', '어깨가 좁아요', '가슴이 답답해요', '기장이 짧아요', '기장이 길어요', '한 치수 크게 살 걸', '늘어나는 소재', '두께감 있어요'], 아우터: ['소매가 짧아요', '어깨가 좁아요', '안에 두껍게 못 입어요', '기장이 짧아요', '한 치수 크게 살 걸', '무거워요'], 하의: ['허리가 남아요', '허리가 끼어요', '허벅지가 끼어요', '기장이 길어요', '기장이 짧아요', '신축성 좋아요', '한 치수 크게 살 걸'], 원피스: ['가슴이 답답해요', '허리가 남아요', '어깨가 좁아요', '기장이 짧아요', '기장이 길어요', '한 치수 크게 살 걸'] };
 const swatchGrid = (cur, act, list = COLOR_ORD) => `<div class="swatches">${list.map(c => `<button class="swb ${cur === c ? 'on' : ''}" data-a="${act}" data-v="${esc(c)}" aria-label="${esc(c)}" aria-pressed="${cur === c}"><i class="swc ${['화이트', '아이보리'].includes(c) ? 'lt' : ''}" style="background:${COLOR_HEX[c]}">${cur === c ? '✓' : ''}</i>${c}</button>`).join('')}</div>`;
 ACT.caFree = () => { FM = newFM(); go('closetAdd', { full: 1 }); };
-ACT.closetEdit = t => { const c = S.closet.find(x => x.id === t.dataset.v); FM = { photos: (c.photos || []).map(x => ({ ...x })), cat: c.cat, brand: c.brand || '', name: c.name || '', size: c.size || '', color: c.color && c.color !== '기타' ? c.color : '', fit: OVL[c.overall] || '맞아요', parts: { ...(c.parts || {}) }, pub: !!c.pub, folder: ((S.folders || []).find(f => f.items.includes(c.id)) || {}).id || '', memo: c.memo || '', id: c.id }; go('closetAdd', { id: c.id }); };
+ACT.closetEdit = t => { const c = S.closet.find(x => x.id === t.dataset.v); FM = { photos: (c.photos || []).map(x => ({ ...x })), cat: c.cat, brand: c.brand || '', name: c.name || '', size: c.size || '', color: c.color && c.color !== '기타' ? c.color : '', fit: OVL[c.overall] || '맞아요', parts: { ...(c.parts || {}) }, pub: !!c.pub, folder: ((S.folders || []).find(f => f.items.includes(c.id)) || {}).id || '', memo: c.memo || '', thumb: c.thumb || '', notes: (c.notes || []).map(n => ({ ...n, tip: { ...n.tip }, label: { ...n.label } })), cardBg: c.cardBg || '', features: c.features || '', id: c.id }; go('closetAdd', { id: c.id }); };
 function fmDD(k) {
   const q = (k === 'brand' ? FM.brand : FM.name).trim(); let rows = [];
   if (k === 'brand') rows = BR.filter(b => !q || findIn(b.n, q)).slice(0, 6).map(b => ({ v: b.n, l: b.n, s: '상품 ' + brandStat(b.id).n }));
@@ -853,6 +853,7 @@ ACT.fmSave = async () => {
     photos: (FM.photos || []).map(x => ({ ...x })),
     pub: !!(mp && FM.pub),
     memo: FM.memo.trim(),
+    thumb: FM.thumb || '', notes: FM.notes || [], cardBg: FM.cardBg || '', features: (FM.features || '').trim(),
     id: FM.id || 'C' + Date.now(),
     date: old ? old.date : today()
   };

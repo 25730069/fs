@@ -26,7 +26,7 @@ const NEXT_MODEL_STATUS = new Set([404, 429]);   // 이 모델은 못 씀(없음
 const PHOTO_DEADLINE_MS = 40000;                 // 사진: 앱(60초)보다 짧게. 18초면 첫 모델이 느릴 때 다음 모델을 못 써요
 const LINK_DEADLINE_MS = 32000;                  // 링크: 페이지 읽기 + AI 호출이라 더 길게
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const WORKER_VER = '0.5.3';   // 앱이 "서버(Worker)가 최신인지" 알아보는 용도
+const WORKER_VER = '0.5.5';   // 앱이 "서버(Worker)가 최신인지" 알아보는 용도
 const PARTS = {
   상의: ['어깨', '가슴', '소매', '총장'], 아우터: ['어깨', '가슴', '소매', '총장'],
   하의: ['허리', '힙', '허벅지', '총장'], 원피스: ['어깨', '가슴', '허리', '총장']
@@ -59,7 +59,7 @@ const sizeSchema = {
   }
 };
 const PHOTO_SCHEMA = { type: 'OBJECT', properties: { looksLike: { type: 'STRING', enum: ['상의', '하의', '원피스', '아우터'] }, sizes: sizeSchema }, required: ['sizes'] };
-const LINK_SCHEMA = { type: 'OBJECT', properties: { name: { type: 'STRING' }, brand: { type: 'STRING' }, sizes: sizeSchema }, required: ['name', 'sizes'] };
+const LINK_SCHEMA = { type: 'OBJECT', properties: { name: { type: 'STRING' }, brand: { type: 'STRING' }, sizes: sizeSchema, sizeOptions: { type: 'ARRAY', items: { type: 'STRING' } }, colors: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['name', 'sizes'] };
 
 /* ---------- 프롬프트 ---------- */
 const RULES = (cat, parts) => `카테고리: ${cat}
@@ -82,6 +82,8 @@ const photoPrompt = (cat, parts) => `너는 의류 상품 페이지의 사이즈
 const linkPrompt = (cat, parts, text) => `너는 의류 쇼핑몰 상품 페이지에서 정보를 뽑는 도구야.
 name: 상품명(쇼핑몰 이름·광고 문구·가격은 빼고 상품 이름만). brand: 브랜드명(모르면 빈 문자열).
 sizes: 페이지 글에 사이즈별 실측표가 있으면 읽고, 없으면 빈 배열.
+sizeOptions: 실측표가 없어도 판매 중인 사이즈 옵션 이름(예: S, M, L, 95, 100, FREE)이 글에 보이면 그대로 나열, 없으면 빈 배열.
+colors: 판매 중인 색상 옵션 이름이 보이면 나열, 없으면 빈 배열.
 ${RULES(cat, parts)}
 
 [페이지 글]
@@ -285,7 +287,9 @@ export function extractPage(html, base) {
     seen.add(abs); imgs.push({ url: abs, score: (/(size|siz|사이즈|spec|chart|guide|info)/i.test(abs + ' ' + tag) ? 10 : 0) + (/(detail|desc|content|goods|product)/i.test(abs) ? 2 : 0) });
   }
   imgs.sort((a, b) => b.score - a.score);
-  return { title, ld, image, text, imgs: imgs.slice(0, 6).map(i => i.url) };
+  let state = ''; for (const m of html.matchAll(/<script[^>]+(?:id=["']__NEXT_DATA__["']|type=["']application\/json["'])[^>]*>([\s\S]*?)<\/script>/gi)) { if (state.length > 24000) break; state += m[1].replace(/\s+/g, ' ').slice(0, 24000 - state.length) + '\n'; }
+  const mbrand = meta(html, ['product:brand', 'og:brand', 'brand']) || '';
+  return { title, ld, image, text, state, mbrand, imgs: imgs.slice(0, 6).map(i => i.url) };
 }
 async function fetchPage(url) {
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 9000);
@@ -320,12 +324,12 @@ async function handleLink(body, env, cors) {
   if (!page) return json({ status: 'blocked', name: '', brand: '', image: '', sizes: [] }, 200, cors);   // 사이트가 봇을 막았거나 열리지 않아요
   const info = extractPage(page.html, page.finalUrl);
   const fallbackName = (info.ld.split(' / ')[0] || info.title || '').slice(0, 80);
-  const out = { name: fallbackName, brand: '', sizes: [] };
+  const out = { name: fallbackName, brand: info.mbrand || '', sizes: [], sizeOptions: [], colors: [] };
 
   // 1) 페이지 글에서 상품명·사이즈표
-  const text = `제목: ${info.title}\n${info.ld ? '구조화 정보: ' + info.ld + '\n' : ''}${info.text}`;
+  const text = `제목: ${info.title}\n${info.ld ? '구조화 정보: ' + info.ld + '\n' : ''}${info.mbrand ? '브랜드 메타: ' + info.mbrand + '\n' : ''}${info.state ? '페이지 데이터(JSON): ' + info.state + '\n' : ''}${info.text}`;
   const r = await askAI(env, 'link', cat, { text, geminiParts: [{ text: linkPrompt(cat, parts, text) }] }, t0, tried, LINK_DEADLINE_MS);
-  if (r) { out.name = String(r.name || fallbackName).slice(0, 80); out.brand = String(r.brand || '').slice(0, 40); out.sizes = sanitize(r, cat).sizes; }
+  if (r) { out.name = String(r.name || fallbackName).slice(0, 80); out.brand = String(r.brand || out.brand || '').slice(0, 40); out.sizes = sanitize(r, cat).sizes; out.sizeOptions = (Array.isArray(r.sizeOptions) ? r.sizeOptions : []).map(x => String(x).trim().toUpperCase().slice(0, 12)).filter(Boolean).slice(0, 16); out.colors = (Array.isArray(r.colors) ? r.colors : []).map(x => String(x).trim().slice(0, 16)).filter(Boolean).slice(0, 24); }
 
   // 2) 글에 사이즈표가 없으면 페이지 안 이미지(사이즈표 캡처)를 한 장씩 읽어요
   if (!out.sizes.length && info.imgs.length && Date.now() - t0 < LINK_DEADLINE_MS - 6000) {
@@ -339,7 +343,7 @@ async function handleLink(body, env, cors) {
     }
   }
   if (!out.sizes.length && !r && quotaOnly(tried)) return json({ error: 'quota', tried }, 429, cors);
-  return json({ status: out.sizes.length ? 'ok' : 'no_chart', name: out.name, brand: out.brand, image: abs(info.image, page.finalUrl), sizes: out.sizes }, 200, cors);   // AI가 실패해도 상품명은 돌려줘요
+  return json({ status: out.sizes.length ? 'ok' : 'no_chart', name: out.name, brand: out.brand, image: abs(info.image, page.finalUrl), sizes: out.sizes, sizeOptions: out.sizeOptions, colors: out.colors }, 200, cors);   // AI가 실패해도 상품명은 돌려줘요
 }
 
 export default {

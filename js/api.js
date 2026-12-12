@@ -94,7 +94,7 @@ const AI = (() => {
     if (!res.ok) { try { console.error('[AI] 링크 분석 서버 응답 ' + res.status, await res.text()); } catch (e) { } throw fail('server'); }
     let d; try { d = await res.json(); } catch (e) { throw fail('server'); }
     const chart = clean(d, cat);
-    return { status: Object.keys(chart).length ? 'ok' : (d.status === 'blocked' ? 'blocked' : 'no_chart'), name: String(d.name || ''), brand: String(d.brand || ''), image: String(d.image || ''), chart };
+    return { status: Object.keys(chart).length ? 'ok' : (d.status === 'blocked' ? 'blocked' : 'no_chart'), name: String(d.name || ''), brand: String(d.brand || ''), image: String(d.image || ''), chart, sizeOptions: Array.isArray(d.sizeOptions) ? d.sizeOptions : [], colors: Array.isArray(d.colors) ? d.colors : [] };
   }
   return { on: () => !!cfg(), readChart, readLink };
 })();
