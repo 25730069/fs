@@ -48,7 +48,7 @@ V.home = () => {
   ${b ? (pp.length ? carousel('pp', pp.map(x => pCard(x.p, x.size)).join('')) : '<div class="empty" style="padding:16px">비슷한 체형의 후기가 아직 부족해요</div>') : carousel('pop', popularProducts().map(p => pCard(p)).join(''))}
   <div class="sec"><div class="sec-h"><h3>비슷한 체형의 폴더</h3></div></div>
   <div class="frow">${folderFor().slice(0, 6).map(fcard).join('')}</div>
-  <div class="sec"><div class="sec-h"><h3>사이즈 토크</h3></div></div><div class="talks">${topTalks().map(talkRow).join('')}</div><div style="height:28px"></div>`;
+  ${typeof communityHomeHTML === 'function' ? communityHomeHTML() : ''}`;
 };
 
 /* ---------- 다른 사람의 폴더 ---------- */
@@ -539,7 +539,7 @@ V.home = () => {
   ${hb ? (pp.length ? carousel('pp', pp.map(x => pCard(x.p, x.size)).join('')) : '<div class="empty" style="padding:16px">비슷한 체형의 후기가 아직 부족해요</div>') : carousel('pop', popularProducts().map(p => pCard(p)).join(''))}
   <div class="sec"><div class="sec-h"><h3>${hb ? '비슷한 체형의 폴더' : '인기 폴더'}</h3><button class="link" data-a="goFolders">전체</button></div></div>
   <div class="frow">${(hb ? folderFor() : otherFolders()).slice(0, 6).map(fcard).join('')}</div>
-  <div class="sec"><div class="sec-h"><h3>사이즈 토크</h3><button class="link" data-a="goTalks">전체</button></div></div><div class="talks">${topTalks().map(talkRow).join('')}</div><div style="height:28px"></div>`;
+  ${typeof communityHomeHTML === 'function' ? communityHomeHTML() : ''}`;
 };
 /* 나를 위한 추천 */
 let RCK = '상품', RCC = '전체', RCS = 'rev';
@@ -635,7 +635,7 @@ INP.flR = t => {
 };
 ACT.flReset = () => { FLt = { ...FL0(), q: FL.q, sort: FL.sort }; flSheet(); };
 ACT.flApply = () => { FL = { ...FLt }; closeSheet(); reRender(); };
-/* 사이즈 토크 전체 */
+/* (구) 사이즈 토크 전체 — 커뮤니티(js/community.js)가 V.talks·goTalks 를 덮어써요 */
 let TK = { c: '전체', sim: false, sz: '전체', sort: 'rep', n: 30 };
 ACT.goTalks = () => { TK.n = 30; go('talks'); };
 V.talks = () => {
@@ -727,6 +727,7 @@ V.records = () => {
   const fcards = fs.map(f => `<button class="mf c-${f.color}" data-a="openMyFolder" data-v="${f.id}"><span class="mf-t">${esc(f.name)}</span><span class="mf-m">옷 ${f.items.length} · ${f.pub ? '공개' : '비공개'}</span></button>`).join('');
   const act = [...RX.cats.map(v => ['cats', v, v]), ...RX.brands.map(v => ['brands', v, v]), ...RX.sizes.map(v => ['sizes', v, v + ' 사이즈']), ...RX.fit.map(v => ['fit', v, '입어보니 ' + v]), ...RX.folders.map(v => ['folders', v, (fs.find(f => f.id === v) || {}).name || '폴더']), ...(RX.pub ? [['pub', RX.pub, RX.pub]] : []), ...(RX.period !== '전체' ? [['period', RX.period, RX.period]] : [])];
   return `<div class="hero6" style="padding-top:2px">${segHTML(['분석', '내 옷장'], RK, 'rkTab', 'dk')}<h1 class="disp" style="margin-top:18px">${closet ? '입어본 옷' : '측정한 옷'}<br>${U6(`<span class="cnt" data-n="${rxBase().length}">${rxBase().length}</span>벌`)}</h1></div>
+  ${typeof archiveFolderHTML === 'function' ? archiveFolderHTML() : ''}
   <div class="rxwrap" style="padding:18px 16px 0"><div class="search"><input id="rxq" class="inp rnd" data-i="rxq" value="${esc(RX.q)}" placeholder="브랜드·상품명·사이즈·종류로 검색" autocomplete="off" enterkeyhint="search">${ico('search')}</div><div class="rxdd" id="rxdd"></div></div>
   ${act.length ? `<div class="chips scroll" style="padding:12px 16px 0">${act.map(([k, v, l]) => `<button class="chip x" data-a="rxRm" data-k="${k}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}<button class="chip" style="border:1px dashed #ccc;background:#fff" data-a="rfClear">전체 해제</button></div>` : ''}
   ${closet ? `<div class="sec" style="padding-top:26px"><div class="sec-h"><h3>폴더</h3></div></div><div class="frow">${fcards}<button class="mf new" data-a="folderNew">${ico('plus', 'ico')}<span>새 폴더</span></button></div>` : ''}

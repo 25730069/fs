@@ -3,7 +3,7 @@
    data/products.json 상품 (product_id, brand_id, name, category, sub_category, gender, fit_type, sleeve_type, stretch, price, colors, sizes, size_chart, release_date, meta)
    data/reviews.json  후기 (review_id, product_id, reviewer_id, reviewer_nick, reviewer_handle, height_cm, weight_kg, purchased_size, size_opinion, … meta)
    필드 설명과 허용값은 README.md 의 '데이터 명세' 참고 */
-const DATA_VER = '20261207180000'; // 빌드 시각: 예전 JSON·JS가 브라우저에 남아 새 파일과 섞이는 것을 막아요
+const DATA_VER = '20261212233000'; // 빌드 시각: 예전 JSON·JS가 브라우저에 남아 새 파일과 섞이는 것을 막아요
 const DATA_FILES = { brands: 'data/brands.json', products: 'data/products.json', reviews: 'data/reviews.json' };
 async function fetchRaw() {
   const cfg = window.FS_CONFIG || {};
@@ -11,7 +11,7 @@ async function fetchRaw() {
   const anonKey = cfg.supabaseAnonKey || '';
 
   // Supabase 설정이 있으면 브랜드와 상품은 DB에서 가져와요.
-  if (baseUrl && anonKey) {
+  if (baseUrl && anonKey) try {   // DB가 느리거나 실패하면 아래 JSON 파일로 이어가요(화면이 멈추지 않게)
     const headers = {
       apikey: anonKey,
       Authorization: 'Bearer ' + anonKey
@@ -59,15 +59,16 @@ async function fetchRaw() {
   return allRows;
 }
 
-    const [brands, products] = await Promise.all([
+    const timeout = new Promise((_, no) => setTimeout(() => no(new Error('DB 응답이 10초 넘게 없어요')), 10000));
+    const [brands, products, reviews] = await Promise.race([Promise.all([
       getSupabaseRows('brands'),
-      getSupabaseRows('products')
-    ]);
-
-    // 후기 데이터는 기존 JSON 파일을 유지해요.
-const reviews = await getSupabaseRows('reviews');
-
+      getSupabaseRows('products'),
+      getSupabaseRows('reviews')
+    ]), timeout]);
+    if (!brands.length || !products.length) throw new Error('DB에 브랜드·상품이 비어 있어요');
     return { brands, products, reviews };
+  } catch (e) {
+    console.warn('[데이터] Supabase 대신 JSON 파일로 불러와요:', e.message || e);
   }
 
   // Supabase 설정이 없으면 기존 JSON 방식으로 동작해요.

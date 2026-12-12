@@ -149,7 +149,7 @@ V.home = () => {
   <div class="sec" style="padding-top:28px"><div class="sec-h"><h3>${b ? '나와 같은 체형이 산 옷' : '인기 상품'}</h3><button class="link" data-a="plGo" data-pl="${esc(JSON.stringify({}))}">전체</button></div></div>
   ${b ? (pp.length ? carousel('pp', pp.map(x => pCard(x.p, x.size)).join('')) : '<div class="empty" style="padding:16px">비슷한 체형의 후기가 아직 부족해요</div>') : carousel('pop', popularProducts().map(p => pCard(p)).join(''))}
   ${bs.length ? `<div class="sec" style="padding-top:28px"><div class="sec-h"><h3>${top}으로 입기 좋은 브랜드</h3><button class="link" data-a="goTab" data-v="brand">전체</button></div></div><div class="list" style="margin:0 4px">${bs.map(r => `<button class="brand-row" data-a="openBrand" data-v="${r.b.id}"><span class="logo im">이미지${bimg(r.b.id)}</span><span class="grow"><b>${esc(r.b.n)}</b></span><span class="chev">${ico('chev', 'ico')}</span></button>`).join('')}</div>` : ''}
-  <div class="sec" style="padding-top:28px"><div class="sec-h"><h3>사이즈 토크</h3></div></div><div style="padding:0 16px">${topTalks().map(talkRow).join('')}</div>
+  ${typeof communityHomeHTML === 'function' ? communityHomeHTML() : ''}
   <div style="height:24px"></div>`;
 };
 let HQ = { h: '', w: '' };
@@ -171,10 +171,10 @@ ACT.goLikes = () => { if (stack.at(-1).v !== 'likes') go('likes'); };
 
 /* ---------- 사이즈 측정 ---------- */
 let M = null;
-const newM = (step = 1) => ({ step, cat: '상의', brandId: null, brandFree: false, brandText: '', productId: null, name: '', link: '', photo: null, photoId: null, imgs: [], size: 'M', avail: [], linkInfo: null, linkChart: null, linkBusy: false, free: false, rows: {}, touched: false, open: false });
+const newM = (step = 1) => ({ step, cat: '상의', catSet: false, brandId: null, brandFree: false, brandText: '', productId: null, name: '', link: '', photo: null, photoId: null, imgs: [], size: 'M', avail: [], linkInfo: null, linkChart: null, linkBusy: false, free: false, rows: {}, touched: false, open: false });
 const mRows = () => PARTS[M.cat].filter(p => M.rows[p] !== undefined && M.rows[p] !== '').length;
 const linkOk = () => /^https?:\/\/[^\s]+\.[^\s]+$/i.test((M.link || '').trim());
-function mReady() { return !!(M.brandId || M.brandFree || M.brandText.trim()) && !!(M.photo || M.productId || (M.linkChart && Object.keys(M.linkChart).length) || (typeof AI !== 'undefined' && AI.on() && linkOk())); }
+function mReady() { return !!(M.brandId || M.brandFree || M.brandText.trim()) && (M.catSet || !!M.productId || linkOk()) && !!(M.photo || M.productId || (M.linkChart && Object.keys(M.linkChart).length) || (typeof AI !== 'undefined' && AI.on() && linkOk())); }
 const stepper = s => `<div class="stepper"><button class="${s === 1 ? 'on' : 'done'}" data-a="mStep" data-v="1">1 사이즈 입력</button><button class="${s === 2 ? 'on' : ''}" data-a="mStep" data-v="2">2 옷 입력</button><div>3 결과</div></div>`;
 V.measure = () => {
   if (!M) M = newM();
@@ -186,7 +186,7 @@ V.measure = () => {
   return `${topbar('사이즈 측정', { act: 'mBack' })}${stepper(2)}
   <div class="pad" style="padding-bottom:8px">
   <div class="card fill row between" style="padding:11px 14px"><span class="sm"><b>내 신체</b> ${S.body ? `${S.body.h}cm · ${S.body.w}kg · ${esc(S.body.pref)}` : '미입력'}</span><button class="link" data-a="mStep" data-v="1">수정</button></div>
-  <div class="field mt16"><label class="f">옷 종류</label><div class="chips">${chipsHTML(CATS, M.cat, 'mCat')}</div></div>
+  <div class="field mt16"><label class="f">옷 종류</label><div class="chips">${chipsHTML(CATS, M.catSet || M.productId ? M.cat : '', 'mCat')}</div>${M.catSet || M.productId || linkOk() ? '' : '<p class="xs" style="margin:6px 0 0;color:var(--bad,#d33)">옷 종류를 골라 주세요 · 표 읽기에 꼭 필요해요</p>'}</div>
   <div class="field" style="position:relative"><label class="f" for="ta">브랜드</label>
     <div class="search"><input id="ta" class="inp" autocomplete="off" placeholder="브랜드 검색 · 목록에 없으면 그대로 입력 (예: ㅇㄴㅋㄹ)" data-i="ta" value="${esc(M.brandText)}" onfocus="taShow()">${ico('search')}</div>
     <div id="ta-list" hidden></div>
@@ -207,7 +207,7 @@ ACT.mNext = () => { if (!commitBody()) return; M.step = 2; render(); $('#view').
 ACT.mBack = () => { if (M.step === 2) { M.step = 1; loadBD(); render(); $('#view').scrollTop = 0; } else back(); };
 ACT.sheetClose = () => closeSheet();
 const mUpdate = () => { const g = $('#mgo'); if (g) g.disabled = !mReady(); };
-ACT.mCat = t => { M.cat = t.dataset.v; M.productId = null; M.rows = {}; M.touched = false; reRender(); };
+ACT.mCat = t => { M.cat = t.dataset.v; M.catSet = true; M.productId = null; M.rows = {}; M.touched = false; reRender(); };
 ACT.mSimilar = () => { const A = CUR || {}; PL = newPL({ c: A.cat || M.cat, fo: !!S.body }); go('plist'); };
 ACT.mPhotoDel = () => { if (M.photoId) delPhoto(M.photoId); M.photo = null; M.photoId = null; reRender(); };
 ACT.photoInfo = () => sheet(`<h3>사이즈표는 이렇게 올려요</h3><div class="list" style="margin:8px -16px 0">
@@ -216,6 +216,13 @@ ACT.photoInfo = () => sheet(`<h3>사이즈표는 이렇게 올려요</h3><div cl
   <div class="li" style="align-items:flex-start"><span class="pill gray">확인</span><div><b>읽은 값은 결과에서 고쳐요</b><p class="sm mute" style="margin:2px 0 0">틀리게 읽었다면 결과 화면의 "실측 수정"에서 고치고 다시 분석할 수 있어요.</p></div></div></div>
   <button class="btn pri full mt16" data-a="sheetClose">확인</button>`);
 INP.mM = t => { M[t.dataset.k] = t.value; if (t.dataset.k === 'link' && M.linkInfo && M.linkInfo.url !== t.value.trim()) { M.linkInfo = null; M.linkChart = null; const e = $('#mlink-st'); if (e) e.textContent = ''; mUpdate(); } };
+/* 상품명으로 옷 종류 추측: 링크의 상품명에 '팬츠·바지' 같은 말이 있으면 그 종류로 읽어요 */
+const guessCat = n => { n = String(n || ''); return /(원피스|드레스|점프수트)/.test(n) ? '원피스' : /(팬츠|바지|슬랙스|데님|청바지|레깅스|조거|스커트|치마|쇼츠|반바지|부츠컷)/.test(n) ? '하의' : /(자켓|재킷|점퍼|코트|패딩|가디건|블루종|무스탕|야상|집업|후리스|아우터)/.test(n) ? '아우터' : /(티셔츠|셔츠|니트|맨투맨|후드|스웨터|블라우스|나시|폴로|티\b)/.test(n) ? '상의' : ''; };
+window.readLinkSmart = async (url, snap) => {
+  let r = await AI.readLink(url, snap.cat); const g = r.name ? guessCat(r.name) : '';
+  if (!snap.catSet && g) { if (g !== snap.cat) { snap.cat = g; snap.rows = {}; r = await AI.readLink(url, g); } snap.catSet = true; }
+  return r;
+};
 /* 링크 불러오기: 상품명·브랜드를 채우고, 사이즈표를 읽으면 그걸로 분석해요. 못 읽어도 링크는 기록에 남아요 */
 function linkStatusHTML() {
   const i = M.linkInfo; if (M.linkBusy) return '상품 페이지를 읽는 중이에요… (최대 30초)'; if (!i) return '';
@@ -235,15 +242,15 @@ ACT.mLinkGo = async () => {
   const url = (M.link || '').trim(); if (!linkOk()) { M.linkInfo = { status: 'bad_url', url }; reRender(); return; }
   if (!AI.on()) { M.linkInfo = { status: 'error', url, msg: '분석 서버가 연결되어 있지 않아요 · 링크는 기록에 저장돼요' }; reRender(); return; }
   M.linkBusy = true; M.linkInfo = null; reRender(); const snap = M;
-  try { applyLink(await AI.readLink(url, snap.cat), url); }
+  try { applyLink(await readLinkSmart(url, snap), url); }
   catch (e) { snap.linkInfo = { status: 'error', url, msg: e.message + ' · 링크는 기록에 저장돼요' }; }
   snap.linkBusy = false; if (M === snap) reRender();
 };
 INP.mRow = t => { M.rows[t.dataset.k] = t.value; M.touched = true; mUpdate(); };
-CHG.mPhoto = t => { const f = t.files[0]; if (f) readPhoto(f, 1400, d => { if (!d) return; if (M.photoId) delPhoto(M.photoId); M.photo = d; M.photoId = addPhoto('사이즈표', d); save(); reRender(); }, .86); };
+CHG.mPhoto = t => { const f = t.files[0]; if (f) readChartPhoto(f, d => { if (!d) return; if (M.photoId) delPhoto(M.photoId); M.photo = d; M.photoId = addPhoto('사이즈표', d); save(); reRender(); }); };
 function fillFromProduct() { const p = prodById[M.productId]; M.rows = {}; if (p?.ch?.[M.size]) PARTS[M.cat].forEach(k => { if (p.ch[M.size][k] != null) M.rows[k] = p.ch[M.size][k]; }); }
-CHG.mProd = t => { M.productId = t.value || null; M.touched = false; M.rows = {}; if (M.productId) { M.name = prodById[M.productId].n; fillFromProduct(); M.open = true; } reRender(); };
-function setDemoM(step = 2) { M = newM(step); M.cat = '상의'; const ub = BR.find(b => b.n === '유니클로') || BR[0]; M.brandId = ub.id; M.brandText = ub.n; M.productId = PR.find(p => p.b === ub.id && p.c === '상의').id; M.size = 'M'; fillFromProduct(); M.open = true; }
+CHG.mProd = t => { M.productId = t.value || null; if (M.productId) { M.cat = prodById[M.productId].c; M.catSet = true; } M.touched = false; M.rows = {}; if (M.productId) { M.name = prodById[M.productId].n; fillFromProduct(); M.open = true; } reRender(); };
+function setDemoM(step = 2) { M = newM(step); M.cat = '상의'; M.catSet = true; const ub = BR.find(b => b.n === '유니클로') || BR[0]; M.brandId = ub.id; M.brandText = ub.n; M.productId = PR.find(p => p.b === ub.id && p.c === '상의').id; M.size = 'M'; fillFromProduct(); M.open = true; }
 ACT.mDemo = () => { setDemoM(2); reRender(); };
 // 브랜드 자동완성(검색하면 아래 목록이 필터링됨)
 function taList() {
@@ -348,10 +355,11 @@ ACT.savedRecords = () => { RK = '분석'; RC = '전체'; RQ = ''; RFS = { sizes:
 
 /* ---------- 읽기 실패 시 직접 입력 (예시 값은 쓰지 않아요) ---------- */
 window.manualSheet = () => {
+  if (!M._manualInit) { M._manualInit = true; M.free = true; }   // 처음에는 '프리(한 사이즈)'로 열어요
   const rows = partsByNum(M.cat), av = M.avail || [];
   sheet(`<h3>치수를 직접 입력해요</h3><p class="sub" style="margin:4px 0 12px">사이즈표에서 한 사이즈 이상의 실측(cm)을 넣어 주세요. 두 부위 이상 필요해요.</p>
-  <label class="f">입력할 사이즈</label><div class="chips" style="margin-bottom:12px">${chipsHTML([...SZ, '프리'], M.free ? '프리' : M.size, 'mSize')}</div>
-  ${M.free ? '' : `<label class="f">이 옷에 있는 사이즈 <span class="mute b sm">선택</span></label><div class="chips" style="margin-bottom:12px">${SZ.map(z => `<button class="chip ${av.includes(z) ? 'on' : ''}" data-a="mAvail" data-v="${z}" aria-pressed="${av.includes(z)}">${z}</button>`).join('')}</div>`}
+  <label class="f">입력할 사이즈 <span class="mute b sm">프리 사이즈나 한 사이즈만 있으면 '프리'</span></label><div class="chips" style="margin-bottom:12px">${chipsHTML(['프리', ...SZ], M.free ? '프리' : M.size, 'mSize')}</div>
+  ${M.free ? '' : `<label class="f">이 옷에 있는 사이즈 <span class="mute b sm">여러 사이즈면 골라 주세요 · 안 고르면 입력한 사이즈만 써요</span></label><div class="chips" style="margin-bottom:12px">${SZ.map(z => `<button class="chip ${av.includes(z) ? 'on' : ''}" data-a="mAvail" data-v="${z}" aria-pressed="${av.includes(z)}">${z}</button>`).join('')}</div>`}
   <div class="grid2">${rows.map(k => `<div><label class="f" for="r-${k}">${k}${['가슴', '허리', '힙', '허벅지'].includes(k) ? ' (둘레)' : ''}</label><div class="unit"><input id="r-${k}" class="inp num" inputmode="decimal" data-i="mRow" data-k="${k}" value="${esc(M.rows[k] ?? '')}" placeholder="cm"><i>cm</i></div></div>`).join('')}</div>
   <button class="btn pri full mt16" data-a="mManualGo">이 값으로 분석하기</button>`);
 };
@@ -359,5 +367,9 @@ ACT.mManual = () => { closeSheet(); setTimeout(manualSheet, 30); };
 ACT.mAvail = t => { const z = t.dataset.v, a = M.avail || (M.avail = []); M.avail = a.includes(z) ? a.filter(x => x !== z) : [...a, z]; closeSheet(); setTimeout(manualSheet, 0); };
 ACT.mSize = t => { const v = t.dataset.v; M.free = v === '프리'; M.size = M.free ? 'M' : v; closeSheet(); setTimeout(manualSheet, 0); };
 ACT.mManualGo = () => { if (mRows() < 2) { toast('두 부위 이상 입력해 주세요'); return; } closeSheet(); runAnalysis(); };
-window.failSheet = (msg, detail) => sheet(`<h3>사이즈표를 읽지 못했어요</h3><p class="sub" style="margin:6px 0 10px">${esc(msg || '')}<br>예시 값으로 대신 보여드리지 않아요. 다시 시도하거나 치수를 직접 넣어 주세요.</p>${detail ? `<div class="card fill xs" style="padding:8px 10px;margin-bottom:12px;word-break:break-all"><b>원인</b> ${esc(detail)}</div>` : ''}<div class="row" style="gap:8px"><button class="btn flat full" data-a="mManual">치수 직접 입력</button><button class="btn pri full" data-a="mRetry">다시 읽기</button></div>`, true);
+window.failSheet = (msg, detail, switchTo) => sheet(`<h3>사이즈표를 읽지 못했어요</h3><p class="sub" style="margin:6px 0 10px">${esc(msg || '')}<br>예시 값으로 대신 보여드리지 않아요.${switchTo ? '' : ' 다시 시도하거나 치수를 직접 넣어 주세요.'}</p>${detail ? `<div class="card fill xs" style="padding:8px 10px;margin-bottom:12px;word-break:break-all"><b>원인</b> ${esc(detail)}</div>` : ''}${switchTo ? `<button class="btn pri full" data-a="mSwitchCat" data-v="${switchTo}">옷 종류를 ${switchTo}(으)로 바꿔 다시 읽기</button><button class="btn flat full mt8" data-a="mManual">치수 직접 입력</button>` : `<div class="row" style="gap:8px"><button class="btn flat full" data-a="mManual">치수 직접 입력</button><button class="btn pri full" data-a="mRetry">다시 읽기</button></div>`}`, true);
+ACT.mSwitchCat = t => { M.cat = t.dataset.v; M.catSet = true; M.rows = {}; M.productId = null; closeSheet(); setTimeout(() => runAnalysis(), 30); };
 ACT.mRetry = () => { closeSheet(); setTimeout(() => runAnalysis(), 30); };
+/* 옵션(S(COOL)·S(BOOTCUT) …)이 둘 이상이면 어떤 옵션인지 골라요 */
+window.variantSheet = () => { const vs = Object.keys((M.aiChart || {}).variants || {}); sheet(`<h3>어떤 옵션인가요?</h3><p class="sub" style="margin:6px 0 12px">사이즈표에 옵션이 여러 개 있어요. 구매할 옵션을 골라 주세요.</p>${vs.map(v => `<button class="btn flat full mt8" data-a="mVariant" data-v="${esc(v)}">${esc(v)} · ${Object.keys(M.aiChart.variants[v]).join(' ')}</button>`).join('')}`, true); };
+ACT.mVariant = t => { const v = t.dataset.v, c = M.aiChart.variants[v]; M.aiChart = c; closeSheet(); CUR = buildAnalysis(M); CUR.productName = CUR.productName ? CUR.productName + ' (' + v + ')' : v; RT = 'viz'; RE = false; go('result', {}); };

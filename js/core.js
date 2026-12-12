@@ -164,7 +164,9 @@ function buildAnalysis(d) {
   else { given = { M: SAMPLE_M[cat] }; source = 'sample'; }
   const free = !!d.free || (source === 'ai' && !!(d.aiChart && d.aiChart.free)) || (source === 'product' && Object.keys(given).length === 1);
   if (d.free && source === 'manual') given = { M: typed };
-  const { chart, ex } = free ? { chart: given, ex: {} } : fullChart(cat, given);
+  const single = source === 'manual' && !free && !(d.avail || []).length;   // 직접 입력한 사이즈가 하나뿐이고 '있는 사이즈'를 안 골랐으면, 없는 사이즈를 지어내지 않고 그 사이즈만 써요
+  // AI가 읽은 표는 읽은 사이즈만 써요(S·M·L 표에 XS·XL을 지어내지 않게)
+  const { chart, ex } = free || single || source === 'ai' ? { chart: given, ex: {} } : fullChart(cat, given);
   if (source === 'manual' && !free && (d.avail || []).length) {   // 한 사이즈만 입력해도 '이 옷에 있는 사이즈'를 알려 주면 그 사이즈만 추천해요
     const keep = new Set([...d.avail, ...Object.keys(given)]);
     Object.keys(chart).forEach(z => { if (!keep.has(z)) { delete chart[z]; delete ex[z]; } });
@@ -264,6 +266,18 @@ function toast(msg) {
 }
 
 /* ---------- 이미지 축소(저장 용량 절약) ---------- */
+/* 사이즈표 사진 전용: 긴 변이 아니라 '폭'을 기준으로 줄여요. 세로로 긴 상세페이지 캡처(860×5000)를
+   긴 변 기준으로 줄이면 폭이 150px대가 돼 글자를 못 읽어요. 폭 ≤1400, 높이 ≤5000, 용량 ≤ 약 2.8MB */
+function readChartPhoto(file, cb) {
+  const fr = new FileReader();
+  fr.onload = () => { const im = new Image(); im.onload = () => {
+    const k = Math.min(1, 1400 / im.width, 5000 / im.height), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    let q = .9, d = c.toDataURL('image/jpeg', q); while (d.length > 3_700_000 && q > .5) { q -= .1; d = c.toDataURL('image/jpeg', q); }
+    cb(d);
+  }; im.onerror = () => cb(null); im.src = fr.result; };
+  fr.readAsDataURL(file);
+}
 function readPhoto(file, max, cb, q) {
   const fr = new FileReader();
   fr.onload = () => { const im = new Image(); im.onload = () => {

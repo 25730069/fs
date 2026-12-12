@@ -1,11 +1,11 @@
 /* ===== 주소(URL) 라우팅: 상세 화면을 ID 주소로 열고, 새로고침·뒤로가기·주소 공유가 되게 해요 =====
    예) index.html#/product/P123 · #/review/R45 · #/folder/F10 · #/user/U7 · #/brandDetail/3 */
 (() => {
-  const IDK = { product: 'id', review: 'id', folder: 'id', brandDetail: 'id', user: 'u' };
-  const TOPS = ['home', 'brand', 'measure', 'records', 'my', 'likes', 'notifs', 'recent'];
+  const IDK = { product: 'id', review: 'id', folder: 'id', brandDetail: 'id', user: 'u', post: 'id' };
+  const TOPS = ['home', 'brand', 'measure', 'records', 'my', 'likes', 'notifs', 'recent', 'community', 'talks'];
   const exists = {
     product: id => !!prodById[id], review: id => RV.some(r => String(r.id) === id), brandDetail: id => !!brandById[id],
-    folder: id => otherFolders().some(f => f.id === id), user: id => !!DB.U[id]
+    folder: id => otherFolders().some(f => f.id === id), user: id => !!DB.U[id], post: id => typeof cmPost === 'function' && !!cmPost(id)
   };
   const hashOf = c => IDK[c.v] ? '#/' + c.v + '/' + encodeURIComponent(c.p[IDK[c.v]]) : '#/' + c.v;
   let pushed = 0;   // 이 방문에서 브라우저 기록에 쌓은 화면 수

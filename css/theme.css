@@ -1,0 +1,85 @@
+/* ===== 흑백 테마 · 그림자 체계 · 폴더 오브제 · 홈 위젯 (2026-12) =====
+   - 색 토큰은 css/style.css 맨 위 :root 에 있어요. 여기서는 "영역은 그림자로 나누는" 규칙만 덮어써요.
+   - 배경색을 바꾸고 싶으면 --page(전체 바탕)와 --surf(카드 면)만 바꾸면 돼요.
+   - 폴더 종이 색(.c-y … .c-o)도 여기에서 정해요. 나중에 색을 더할 때는 --paper 값만 바꾸면 돼요. */
+
+/* ---------- 바탕 · 상단/하단 바 ---------- */
+html, body, .phone, .view { background: var(--page); }
+.topbar { border-bottom: 0; box-shadow: 0 1px 0 rgba(0,0,0,.03), 0 8px 18px -10px rgba(0,0,0,.16); }
+.nav { position: relative; z-index: 6; border-top: 0; box-shadow: 0 -8px 20px -10px rgba(0,0,0,.16); }
+.dock { background: linear-gradient(to top, var(--surf) 72%, transparent); }
+
+/* ---------- 영역 = 흰 면 + 그림자 (선 대신) ---------- */
+.card { border: 0; box-shadow: var(--sh-2); }
+.card.fill { box-shadow: var(--sh-1); }
+.btn { border: 0; background: var(--surf); box-shadow: var(--sh-1); }
+.btn.pri { background: #111; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.28), 0 10px 22px rgba(0,0,0,.18); }
+.btn.flat { background: var(--surf); box-shadow: var(--sh-1); }
+.btn[disabled] { box-shadow: none; }
+.chip { border: 0; background: var(--surf); box-shadow: var(--sh-1); }
+.chip.on { background: #111; color: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
+.inp, .search .inp, .rnd, .inp.rnd, .sel6 { border: 0; background: var(--surf); box-shadow: inset 0 1px 3px rgba(0,0,0,.13), 0 0 0 1px rgba(0,0,0,.04); }
+.inp:focus, .inp:focus-visible { box-shadow: 0 0 0 2px #111; outline: 0; }
+.inp.bad6 { border-color: transparent !important; box-shadow: 0 0 0 2px #111 !important; }
+.inp:disabled { box-shadow: none; background: var(--ph); }
+.seg { background: var(--ph); box-shadow: var(--sh-in); }
+.seg button.on { background: var(--surf); box-shadow: var(--sh-1); }
+.seg.dk { background: #111; box-shadow: none; }
+.seg.dk button.on { background: #fff; color: #111; box-shadow: var(--sh-1); }
+.pl { background: var(--surf); box-shadow: var(--sh-1); }
+.pl.dk { background: #111; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.28); }
+.sizes button, .szc, .tile, .step, .acc, .tbl-wrap, .act, .sizechip, .szbox, .accc, .ta-list { border-color: transparent; box-shadow: var(--sh-1); }
+.ta-list { box-shadow: var(--sh-3); }
+.sheet { box-shadow: 0 -12px 44px rgba(0,0,0,.2); }
+.scrim.mid .sheet { box-shadow: var(--sh-3); }
+.toast { box-shadow: var(--sh-3); }
+.talk, .pcard6, .bc, .stat3 button, .cmpbox, .fbtn6, .fit { box-shadow: var(--sh-2); }
+.nd6, .ndot { background: #111; box-shadow: 0 0 0 2px #fff; border-color: transparent; }
+.nfc { background: #111; }
+.disp u { background-image: linear-gradient(transparent 84%, #111 84%, #111 92%, transparent 92%); }
+.mf.new { color: var(--mute); }
+.pwr6 span { box-shadow: var(--sh-1); background: var(--surf); }
+.pwr6 span.on { background: #111; }
+
+/* ---------- 폴더: 원래 구조(옷 썸네일 카드) · 원래 파스텔 색 ---------- */
+.c-y { background: #F6EE9E; } .c-b { background: #BFE3F5; } .c-g { background: #F2F2F2; } .c-n { background: #CFE9B8; }
+.c-p { background: #F7CFE0; } .c-l { background: #DCD6F7; } .c-o { background: #FAD9BF; }
+.fc, .mf, .fh { box-shadow: var(--sh-1); }
+.mf.new { background: var(--surf); border: 0; }
+
+/* ---------- 홈 위젯 ---------- */
+.hw { margin: 14px 16px 0; padding: 22px 20px 20px; border-radius: 28px; background: var(--surf); box-shadow: var(--sh-2); }
+.hw-me { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hw-me.col { flex-direction: column; align-items: stretch; gap: 0; }
+.hw-title { margin: 0; font-size: 27px; font-weight: 300; line-height: 1.25; letter-spacing: -1.1px; }
+.hw-me-main { display: flex; flex-direction: column; gap: 2px; border: 0; background: none; padding: 0; text-align: left; min-width: 0; }
+.hw-k { font-size: 12.5px; color: var(--mute); }
+.hw-num { font-size: 30px; font-weight: 300; line-height: 1.15; letter-spacing: -1.2px; }
+.hw-sub { font-size: 13px; color: var(--mute); }
+.hw-edit { flex: none; height: 34px; padding: 0 15px; border: 0; border-radius: 999px; background: var(--surf); box-shadow: var(--sh-1); font-size: 13px; font-weight: 600; }
+.hw-try { margin-top: 20px; padding: 16px 14px 14px; border-radius: 22px; background: var(--surf); box-shadow: inset 0 2px 6px rgba(0,0,0,.1), inset 0 0 0 1px rgba(0,0,0,.03); }
+.hw-q { display: block; padding: 0 4px; font-size: 15px; }
+.hw-link { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 4px 4px 18px; border-radius: 999px; background: var(--surf); box-shadow: var(--sh-1); }
+.hw-in { flex: 1; min-width: 0; height: 44px; border: 0; outline: 0; background: none; font-size: 15px; }
+.hw-in::placeholder { color: #9a9a9a; }
+.hw-link:focus-within { box-shadow: 0 0 0 2px #111; }
+.hw-go { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #111; color: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.3); transition: transform .2s; }
+.hw-go:active { transform: scale(.92); }
+.hw-go .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.hw-alt { display: flex; gap: 8px; margin-top: 10px; }
+.hw-b { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; border: 0; border-radius: 999px; background: var(--surf); box-shadow: var(--sh-1); color: #111; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: transform .2s; }
+.hw-b:active { transform: scale(.97); }
+.hw-b .ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hw-try.is-off .hw-in, .hw-try.is-off .hw-b, .hw-try.is-off .hw-go { opacity: .5; }
+.hw .unit { position: relative; }
+
+/* ---------- 커뮤니티 ---------- */
+.cm-card { box-shadow: var(--sh-2); }
+.cm-prod { box-shadow: inset 0 1px 3px rgba(0,0,0,.12); }
+.cm-k { box-shadow: var(--sh-1); background: var(--surf); }
+.cm-k.k-q { background: #111; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.cm-k.k-c { background: var(--ph); box-shadow: none; }
+.cm-fab { box-shadow: var(--sh-3); }
+.cm-kinds button.on { box-shadow: 0 6px 16px rgba(0,0,0,.28); }
+.cm-sim { color: #111; text-decoration: underline; text-underline-offset: 2px; }
+

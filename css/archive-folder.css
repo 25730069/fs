@@ -1,0 +1,213 @@
+/* 준 폴더 아이콘(design_polder) CSS 원본 그대로 — 변경 금지 */
+.folder {
+  --paper: #d8c5d2;
+  position: relative;
+  filter: drop-shadow(0 24px 28px rgba(68, 47, 58, 0.18));
+  transition: filter 400ms ease, transform 400ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.folder:hover {
+  filter: drop-shadow(0 34px 36px rgba(68, 47, 58, 0.23));
+  transform: translateY(-5px) rotate(-0.25deg);
+}
+
+.folder-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: clamp(58px, 10vw, 95px);
+  padding: 0 3.8%;
+  gap: 2.5%;
+  filter: drop-shadow(0 -2px 2px rgba(79, 55, 68, 0.08));
+}
+
+.folder-tabs span {
+  position: relative;
+  display: block;
+  background: var(--paper);
+  border-top: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: clamp(28px, 5vw, 48px) clamp(28px, 5vw, 48px) 0 0;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.5),
+    0 -3px 7px rgba(75, 49, 64, 0.08);
+}
+
+.folder-tabs span:nth-child(1) {
+  z-index: 3;
+}
+
+.folder-tabs span:nth-child(2) {
+  z-index: 2;
+}
+
+.folder-tabs span:nth-child(3) {
+  z-index: 1;
+}
+
+.folder-tabs span::before,
+.folder-tabs span::after {
+  position: absolute;
+  bottom: 0;
+  width: 18%;
+  height: 52%;
+  content: "";
+  background: var(--paper);
+}
+
+.folder-tabs span::before {
+  left: -9%;
+  border-radius: 0 0 24px 0;
+  transform: skewX(-22deg);
+}
+
+.folder-tabs span::after {
+  right: -9%;
+  border-radius: 0 0 0 24px;
+  transform: skewX(22deg);
+  box-shadow:
+    3px 1px 3px rgba(69, 45, 58, 0.2),
+    1px 0 0 rgba(88, 58, 75, 0.16);
+}
+
+.folder-tabs span:last-child::after {
+  box-shadow: none;
+}
+
+.folder-face {
+  position: relative;
+  min-height: clamp(380px, 56vw, 570px);
+  margin-top: -2px;
+  overflow: hidden;
+  padding: clamp(28px, 5vw, 56px);
+  background:
+    linear-gradient(105deg, rgba(255, 255, 255, 0.13), transparent 28%),
+    radial-gradient(circle at 75% 68%, rgba(161, 126, 147, 0.12), transparent 38%),
+    var(--paper);
+  border-radius: 2px 2px 5px 5px;
+  box-shadow:
+    inset 0 1px rgba(88, 58, 75, 0.24),
+    0 -3px 7px rgba(72, 48, 61, 0.12),
+    inset 0 -1px rgba(101, 72, 88, 0.12);
+}
+
+.folder-face::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  opacity: 0.32;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+.folder-heading {
+  position: relative;
+  z-index: 1;
+}
+
+.eyebrow {
+  margin: 0 0 -4px 4px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: clamp(7px, 1vw, 10px);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.folder-heading h1 {
+  margin: 0;
+  font-family: "Italianno", "Brush Script MT", cursive;
+  font-size: clamp(58px, 12vw, 116px);
+  font-weight: 400;
+  line-height: 0.82;
+  letter-spacing: -0.035em;
+}
+
+.folder-meta {
+  position: absolute;
+  right: clamp(28px, 5vw, 56px);
+  bottom: clamp(25px, 4.5vw, 48px);
+  left: clamp(28px, 5vw, 56px);
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  font-size: clamp(12px, 2.1vw, 21px);
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+
+.folder-meta p {
+  margin: 0;
+}
+
+.folder-meta .meta-label {
+  margin-bottom: 3px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.like-button {
+  display: grid;
+  width: clamp(34px, 5vw, 46px);
+  aspect-ratio: 1;
+  padding: 0;
+  place-items: center;
+  color: #2c2328;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(45, 34, 40, 0.42);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.like-button:hover {
+  background: rgba(255, 255, 255, 0.28);
+  transform: scale(1.06);
+}
+
+.like-button:active {
+  transform: scale(0.94);
+}
+
+.like-button svg {
+  width: 52%;
+  overflow: visible;
+}
+
+.like-button path {
+  fill: transparent;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  transition: fill 180ms ease;
+}
+
+.like-button.is-liked {
+  color: #8d3555;
+  background: rgba(255, 238, 244, 0.38);
+}
+
+.like-button.is-liked path {
+  fill: currentColor;
+}
+
+
+/* ===== 아래는 앱 화면 폭(모바일)에 맞춘 고정값 — 원본 @media (max-width: 540px) 값과 동일 ===== */
+.af-wrap { padding: 28px 16px 8px; }
+.af-wrap .folder-tabs { height: 58px; }
+.af-wrap .folder-tabs span { border-radius: 28px 28px 0 0; }
+.af-wrap .folder-face { min-height: 345px; padding: 28px; }
+.af-wrap .folder-meta { right: 28px; bottom: 25px; left: 28px; font-size: 12px; }
+.af-wrap .eyebrow { font-size: 7px; }
+.af-wrap .folder-heading h1 { font-size: 67px; }
+.af-wrap .like-button { width: 34px; }
+.af-wrap .folder { width: 100%; padding: 0; background: none; border: 0; text-align: left; font-family: "Playfair Display", Georgia, serif; color: #231c20; }
+.af-wrap .folder-face { text-align: left; }
+.af-wrap .folder-heading h1 { font-weight: 400; }
