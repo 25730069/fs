@@ -1,0 +1,44 @@
+/* 옷 추가 화면: 라벨은 위, 입력칸은 각진(작게 둥근) 모양, 글자는 작게 */
+.pg-add { padding: 6px 0 0; font-size: 14px; }
+.pg-add .f { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 500; color: #666; }
+.pg-add .f .mute { font-size: 11px; }
+.pg-add .field { margin: 0 0 16px; }
+.pg-add .inp { height: 42px; padding: 0 12px; border: 1px solid #ddd; border-radius: 8px; background: #fff; box-shadow: none; font-size: 14px; width: 100%; }
+.pg-add textarea.inp { height: auto; padding: 10px 12px; line-height: 1.5; }
+.pg-add .inp:focus { border-color: #111; outline: 0; }
+.af-sec { margin: 0 16px 14px; padding: 16px 14px 4px; border-radius: 12px; background: #fff; box-shadow: var(--sh-2); }
+.af-link { margin: 6px 16px 14px; }
+.af-row { display: flex; gap: 8px; }
+.af-row .inp { flex: 1; min-width: 0; }
+.af-go { flex: none; height: 42px; padding: 0 14px; border: 0; border-radius: 8px; background: #111; color: #fff; font-size: 13px; font-weight: 600; }
+.af-go:disabled { opacity: .5; }
+.af-st { min-height: 0; margin-top: 6px; font-size: 12px; color: #777; line-height: 1.45; }
+.af-st.ok { color: #1f7a4d; }
+.pg-add .chips.af-cats { gap: 6px; padding: 0; }
+.pg-add .chip { height: 34px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
+.af-tabs { display: flex; gap: 14px; margin: 0 0 8px; border-bottom: 1px solid #eee; }
+.af-tabs button { position: relative; padding: 6px 0 8px; border: 0; background: none; font-size: 13px; color: #999; }
+.af-tabs button.on { color: #111; font-weight: 700; }
+.af-tabs button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: #111; }
+.pg-add .szs.af-szs { padding: 0; gap: 6px; }
+.pg-add .szs.af-szs button { flex: 0 0 auto; min-width: 48px; height: 38px; padding: 0 12px; border-radius: 8px; font-size: 14px; box-shadow: none; background: var(--ctl); }
+.pg-add .szs.af-szs button.on { background: #111; color: #fff; }
+.af-cn { color: #111; font-weight: 600; margin-left: 4px; }
+.af-colors { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.af-colors::-webkit-scrollbar { display: none; }
+.af-colors button { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; display: grid; place-items: center; }
+.af-colors i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.14); display: block; }
+.af-colors button.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #111; }
+.af-fit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.af-fit button { height: 36px; border: 0; border-radius: 8px; background: var(--ctl); font-size: 13px; color: #444; }
+.af-fit button.on { background: #111; color: #fff; font-weight: 600; }
+.pg-add .pt6 { margin: 6px 0; }
+.pg-add .pt6 button { padding: 8px 0; border-radius: 8px; font-size: 12.5px; box-shadow: none; background: var(--ctl); border: 0; }
+.pg-add .pt6 button.on { background: #111; color: #fff; }
+.pg-add .opts { margin: 0 16px; }
+.pg-add .sgl { border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+.pg-add .sg { font-size: 13px; padding: 10px 12px; }
+.pg-add .pt6 > span { font-size: 12px; width: 40px; }
+.pg-add .pt6 button { padding: 7px 0; font-size: 12px; }
+.pg-add .opt, .pg-add .opt span { font-size: 14px; }
+.pg-add .ph-lbl, .pg-add .f { font-size: 12px; }

@@ -232,10 +232,10 @@ let MFM = '';   // '' | 'sort' | 'rm'
 V.myfolder = p => {
   const f = S.folders.find(x => x.id === p.id); if (!f) return `${topbar('폴더')}${emptyHTML()}`;
   const its = f.items.map(id => S.closet.find(c => c.id === id)).filter(Boolean), sv = S.likes.folder || [];
-  return `${topbar('내 폴더', { right: `<span class="row" style="gap:6px"><button class="ib" data-a="mfEdit" data-v="${f.id}" aria-label="폴더 수정">✎</button><button class="ib" data-a="mfDel" data-v="${f.id}" aria-label="폴더 삭제">${ico('close')}</button></span>` })}
-  <div class="fh c-${f.color}"><div class="row between"><span class="pl sm2 row" style="gap:5px">${pubIco(f.pub ? 'globe' : 'lock')}${f.pub ? '공개' : '비공개'}</span><button class="link" data-a="mfPub" data-v="${f.id}" style="text-decoration:none">${f.pub ? '비공개로' : '공개로'}</button></div><h1 class="disp" style="margin-top:14px">${br(f.name)}</h1>${f.desc ? `<p>${esc(f.desc)}</p>` : ''}<div class="pls">${plb('옷 ' + its.length)}</div></div>
-  <div class="row between" style="padding:26px 20px 8px"><h3 class="h22">옷 ${its.length}</h3><span class="row" style="gap:8px"><button class="pl sm2 ${MFM === 'sort' ? 'dk' : ''}" data-a="mfMode" data-v="sort">순서 바꾸기</button><button class="pl sm2 ${MFM === 'rm' ? 'dk' : ''}" data-a="mfMode" data-v="rm">빼기</button></span></div>
-  ${its.map((c, i) => { const pr = prodById[c.productId]; return `<div class="frw" style="align-items:center"><span class="ph" style="width:60px;height:74px;flex:none;border-radius:12px"><span>이미지</span>${pr ? pimg(pr.id) : ''}</span><span class="grow" style="min-width:0"><span class="bn6" style="display:block">${esc(c.brand || '')}</span><span style="display:block;font-size:14.5px">${esc(c.name || '')}</span><span class="sm" style="display:block;margin-top:5px;font-weight:${OVW[c.overall] || 600}">${esc(c.size)} · ${OVL[c.overall] || ''}</span></span>${MFM === 'sort' ? `<span class="row" style="gap:2px"><button class="ib" data-a="mfMove" data-f="${f.id}" data-v="${i}" data-d="-1" aria-label="위로" ${i === 0 ? 'disabled' : ''}>▲</button><button class="ib" data-a="mfMove" data-f="${f.id}" data-v="${i}" data-d="1" aria-label="아래로" ${i === its.length - 1 ? 'disabled' : ''}>▼</button></span>` : MFM === 'rm' ? `<button class="pl sm2" data-a="mfRm" data-f="${f.id}" data-v="${c.id}">빼기</button>` : ''}</div>`; }).join('') || '<div class="empty"><b class="en">아직 담은 옷이 없어요</b></div>'}
+  return `${topbar('내 폴더', { right: `<span class="row" style="gap:6px"><button class="ib" data-a="mfEdit" data-v="${f.id}" aria-label="폴더 수정">✎</button><button class="ib" data-a="mfDel" data-v="${f.id}" aria-label="폴더 삭제">${ico('trash')}</button></span>` })}
+  <div class="fh c-${f.color}"><div class="row between"><span class="pl sm2 row" style="gap:5px">${pubIco(f.pub ? 'globe' : 'lock')}${f.pub ? '공개' : '비공개'}</span></div><h1 class="disp" style="margin-top:14px">${br(f.name)}</h1>${f.desc ? `<p>${esc(f.desc)}</p>` : ''}<div class="pls">${plb('옷 ' + its.length)}</div></div>
+  <div class="row between" style="padding:26px 20px 8px"><h3 class="h22">옷 ${its.length}</h3></div>
+  ${its.map((c, i) => { const pr = prodById[c.productId]; return `<div class="frw" style="align-items:center"><span class="ph" style="width:60px;height:74px;flex:none;border-radius:12px"><span>이미지</span>${pr ? pimg(pr.id) : ''}</span><span class="grow" style="min-width:0"><span class="bn6" style="display:block">${esc(c.brand || '')}</span><span style="display:block;font-size:14.5px">${esc(c.name || '')}</span><span class="sm" style="display:block;margin-top:5px;font-weight:${OVW[c.overall] || 600}">${esc(c.size)}${OVL[c.overall] ? ' · ' + OVL[c.overall] : ''}</span></span><button class="ib" data-a="mfRm" data-f="${f.id}" data-v="${c.id}" aria-label="폴더에서 빼기">${ico('trash')}</button></div>`; }).join('') || '<div class="empty"><b class="en">아직 담은 옷이 없어요</b></div>'}
   <div style="height:90px"></div><div class="dock"><button class="btn pri full" data-a="mfAdd" data-v="${f.id}">${ico('plus', 'ico')} 옷 담기</button></div>`;
 };
 ACT.mfMode = t => { MFM = MFM === t.dataset.v ? '' : t.dataset.v; reRender(); };
@@ -256,7 +256,9 @@ ACT.mfEdit = t => {
   FE = {
     id: f.id,
     name: f.name || '',
-    desc: f.desc || ''
+    desc: f.desc || '',
+    mood: f.mood || '',
+    pub: !!f.pub
   };
 
   go('folderedit', { id: f.id });
@@ -293,6 +295,9 @@ V.folderedit = () => {
       >
     </div>
 
+    <div class="field"><label class="f">스타일 <span class="mute xs b">(선택)</span></label><div class="chips">${STYLE_LIST.map(m => `<button class="chip ${FE.mood === m ? 'on' : ''}" data-a="feMood" data-v="${m}">${m}</button>`).join('')}</div></div>
+    <div class="field"><label class="f">공개 범위</label><div class="pubseg">${[[false, '비공개', 'lock'], [true, '공개', 'globe']].map(([v, t, ic]) => `<button class="${FE.pub === v ? 'on' : ''}" data-a="fePub" data-v="${v}">${pubIco(ic)}${t}</button>`).join('')}</div><div class="xs mute" style="margin-top:8px">${FE.pub ? '누구나 보고 댓글을 남길 수 있어요' : '나만 볼 수 있어요'}</div></div>
+
   </div>
 
   <div class="dock">
@@ -324,12 +329,16 @@ ACT.mfEditSave = async () => {
   try {
     await window.FS_FOLDER_DB.update(f.id, {
       name: FE.name.trim(),
-      desc: FE.desc.trim()
+      desc: FE.desc.trim(),
+      mood: FE.mood || '',
+      pub: !!FE.pub
     });
 
     // 화면에 표시되는 폴더 정보도 갱신
     f.name = FE.name.trim();
     f.desc = FE.desc.trim();
+    f.mood = FE.mood || '';
+    f.pub = !!FE.pub;
 
     save();
 
@@ -1286,3 +1295,6 @@ ACT.fpFilter = () => gfOpen('옷 필터', [{ label: '옷 종류', opts: ['전체
 const pubIco = k => k === 'lock'
   ? '<svg class="pubic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
   : '<svg class="pubic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9S14.6 18.3 12 21c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.3 12 3z"/></svg>';
+
+ACT.feMood = t => { FE.mood = FE.mood === t.dataset.v ? '' : t.dataset.v; const y = $('#view').scrollTop; reRender(); $('#view').scrollTop = y; };
+ACT.fePub = t => { FE.pub = t.dataset.v === 'true'; const y = $('#view').scrollTop; reRender(); $('#view').scrollTop = y; };

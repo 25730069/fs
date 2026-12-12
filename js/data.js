@@ -3,7 +3,7 @@
    data/products.json 상품 (product_id, brand_id, name, category, sub_category, gender, fit_type, sleeve_type, stretch, price, colors, sizes, size_chart, release_date, meta)
    data/reviews.json  후기 (review_id, product_id, reviewer_id, reviewer_nick, reviewer_handle, height_cm, weight_kg, purchased_size, size_opinion, … meta)
    필드 설명과 허용값은 README.md 의 '데이터 명세' 참고 */
-const DATA_VER = '20261213011000'; // 빌드 시각: 예전 JSON·JS가 브라우저에 남아 새 파일과 섞이는 것을 막아요
+const DATA_VER = '20261214010000'; // 빌드 시각: 예전 JSON·JS가 브라우저에 남아 새 파일과 섞이는 것을 막아요
 const DATA_FILES = { brands: 'data/brands.json', products: 'data/products.json', reviews: 'data/reviews.json' };
 async function fetchRaw() {
   const cfg = window.FS_CONFIG || {};
@@ -24,42 +24,31 @@ async function fetchRaw() {
     reviews: 'review_id'
   }[table];
 
-  const allRows = [];
   const pageSize = 1000;
-  let offset = 0;
-
-  while (true) {
+  const page = async offset => {
     const response = await fetch(
       `${baseUrl}/rest/v1/${table}?select=*&order=${orderColumn}.asc`,
-      {
-        headers: {
-          ...headers,
-          Range: `${offset}-${offset + pageSize - 1}`,
-          'Range-Unit': 'items'
-        },
-        cache: 'no-store'
-      }
+      { headers: { ...headers, Range: `${offset}-${offset + pageSize - 1}`, 'Range-Unit': 'items', Prefer: 'count=exact' }, cache: 'no-store' }
     );
-
     if (!response.ok) {
       const message = await response.text();
-      throw new Error(
-        `${table} 데이터 조회 실패 (${response.status}): ${message}`
-      );
+      throw new Error(`${table} 데이터 조회 실패 (${response.status}): ${message}`);
     }
-
-    const rows = await response.json();
-    allRows.push(...rows);
-
-    if (rows.length < pageSize) break;
-
-    offset += pageSize;
+    const total = +((response.headers.get('Content-Range') || '').split('/')[1]) || 0;
+    return { rows: await response.json(), total };
+  };
+  // 첫 페이지로 전체 개수를 알아낸 뒤 나머지 페이지는 한꺼번에(동시에) 받아요
+  const first = await page(0);
+  let allRows = first.rows;
+  if (first.rows.length >= pageSize) {
+    const rest = first.total > pageSize ? Math.ceil((first.total - pageSize) / pageSize) : 0;
+    if (rest) { const more = await Promise.all(Array.from({ length: rest }, (_, i) => page((i + 1) * pageSize))); more.forEach(m => allRows.push(...m.rows)); }
+    else { let off = pageSize, r; do { r = await page(off); allRows.push(...r.rows); off += pageSize; } while (r.rows.length >= pageSize); }
   }
-
   return allRows;
 }
 
-    const timeout = new Promise((_, no) => setTimeout(() => no(new Error('DB 응답이 10초 넘게 없어요')), 10000));
+    const timeout = new Promise((_, no) => setTimeout(() => no(new Error('DB 응답이 6초 넘게 없어요')), 6000));
     const [brands, products, reviews] = await Promise.race([Promise.all([
       getSupabaseRows('brands'),
       getSupabaseRows('products'),
@@ -88,13 +77,11 @@ async function fetchRaw() {
   }
 
   const out = {};
-  for (const [k, u] of Object.entries(DATA_FILES)) {
-    const r = await fetch(u + '?v=' + DATA_VER, {
-      cache: 'no-cache'
-    });
+  await Promise.all(Object.entries(DATA_FILES).map(async ([k, u]) => {
+    const r = await fetch(u + '?v=' + DATA_VER);
     if (!r.ok) throw new Error(u + ' ' + r.status);
     out[k] = await r.json();
-  }
+  }));
   return out;
 }
 
