@@ -104,7 +104,7 @@ function fbHead() {
     ${A.link ? `<a class="af-lk" href="${esc(A.link)}" target="_blank" rel="noopener noreferrer">상품 링크 열기</a>` : ''}</div>`;
 }
 const _ba = window.buildAnalysis;
-window.buildAnalysis = d => { const A = _ba(d); A.linkSizes = (d.linkSizes || []).slice(); A.linkColors = (d.linkColors || []).slice(); A.chartPhotoId = d.photoId || null; return A; };
+window.buildAnalysis = d => { const A = _ba(d); A.linkSizes = (d.linkSizes || []).slice(); A.linkColors = (d.linkColors || []).slice(); A.chartPhotoId = d.photoId || null; A.thumb = d.thumb || ''; A.cardBg = d.cardBg || ''; A.cardBgImg = d.cardBgImg || ''; A.notes = d.notes || []; return A; };
 const _al = window.applyLink;
 window.applyLink = (r, url) => {
   _al(r, url);
