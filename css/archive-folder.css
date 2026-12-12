@@ -199,15 +199,15 @@
 }
 
 
-/* ===== 아래는 앱 화면 폭(모바일)에 맞춘 고정값 — 원본 @media (max-width: 540px) 값과 동일 ===== */
-.af-wrap { padding: 28px 16px 8px; }
-.af-wrap .folder-tabs { height: 58px; }
-.af-wrap .folder-tabs span { border-radius: 28px 28px 0 0; }
-.af-wrap .folder-face { min-height: 345px; padding: 28px; }
-.af-wrap .folder-meta { right: 28px; bottom: 25px; left: 28px; font-size: 12px; }
+/* ===== 아래는 앱 화면에 맞춘 고정값 — 원본 구조·색·글꼴은 그대로, 세로만 낮춰 기존 카드 비율에 맞춤 ===== */
+.af-wrap { padding: 12px 16px 6px; }
+.af-wrap .folder { width: 100%; padding: 0; background: none; border: 0; text-align: left; font-family: "Playfair Display", Georgia, serif; color: #231c20; cursor: pointer; }
+.af-wrap .folder-tabs { height: 38px; }
+.af-wrap .folder-tabs span { border-radius: 20px 20px 0 0; }
+.af-wrap .folder-tabs span::before { border-radius: 0 0 16px 0; }
+.af-wrap .folder-tabs span::after { border-radius: 0 0 0 16px; }
+.af-wrap .folder-face { min-height: 168px; padding: 20px 24px; text-align: left; }
+.af-wrap .folder-meta { right: 24px; bottom: 18px; left: 24px; font-size: 12px; }
 .af-wrap .eyebrow { font-size: 7px; }
-.af-wrap .folder-heading h1 { font-size: 67px; }
+.af-wrap .folder-heading h1 { font-size: 58px; font-weight: 400; }
 .af-wrap .like-button { width: 34px; }
-.af-wrap .folder { width: 100%; padding: 0; background: none; border: 0; text-align: left; font-family: "Playfair Display", Georgia, serif; color: #231c20; }
-.af-wrap .folder-face { text-align: left; }
-.af-wrap .folder-heading h1 { font-weight: 400; }

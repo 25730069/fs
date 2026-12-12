@@ -1,4 +1,4 @@
-/* 준 폴더 아이콘(design_polder/App.tsx ArchiveFolder)의 마크업을 그대로 옮긴 것. 내 기록 메인에 띄워요.
+/* 준 폴더 아이콘(design_polder/App.tsx ArchiveFolder)의 마크업을 그대로 옮긴 것. 홈 화면에 띄워요. 폴더를 누르면 폴더 전체(goFolders)로 가요.
    하트 버튼은 원본처럼 누르면 is-liked 토글. 글자는 원본 문구를 쓰고 닉네임·키·몸무게·날짜만 내 정보로 채워요. */
 function archiveFolderHTML() {
   const b = S.body, rs = (typeof recordItems === 'function' ? recordItems() : []).map(r => r.date).filter(Boolean).sort();
@@ -7,7 +7,7 @@ function archiveFolderHTML() {
   const fy = d => { const m = /^(\d{4})/.exec(d || ''); return m ? m[1] : ''; };
   const date = rs.length ? (rs[0] === rs.at(-1) ? fm(rs[0]) + ' ' + fy(rs[0]) : fm(rs[0]) + ' — ' + fm(rs.at(-1)) + ' ' + fy(rs.at(-1))) : '31 May — 1 June 2025';
   const nk = (typeof nick === 'function' && nick()) || 'nickname';
-  return `<div class="af-wrap"><article class="folder" aria-label="Archive folder icon">
+  return `<div class="af-wrap"><article class="folder" aria-label="Archive folder icon — 눌러서 폴더 전체 보기" role="button" tabindex="0" data-a="goFolders">
       <div class="folder-tabs" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="folder-face">
         <header class="folder-heading">

@@ -46,8 +46,8 @@ V.home = () => {
   return `${sizeWidgetHTML()}
   <div class="sec"><div class="sec-h"><h3>${b ? '나와 비슷한 체형이 많이 고른 상품' : '인기 상품'}</h3><button class="link" data-a="plGo" data-pl="${esc(JSON.stringify({}))}">전체</button></div></div>
   ${b ? (pp.length ? carousel('pp', pp.map(x => pCard(x.p, x.size)).join('')) : '<div class="empty" style="padding:16px">비슷한 체형의 후기가 아직 부족해요</div>') : carousel('pop', popularProducts().map(p => pCard(p)).join(''))}
-  <div class="sec"><div class="sec-h"><h3>${b ? '비슷한 체형의 폴더' : '인기 폴더'}</h3><button class="link" data-a="goFolders">전체</button></div></div>
-  <div class="frow">${(b ? folderFor() : otherFolders()).slice(0, 6).map(fcard).join('')}</div>
+  <div class="sec"><div class="sec-h"><h3>폴더</h3><button class="link" data-a="goFolders">전체</button></div></div>
+  ${archiveFolderHTML()}
   ${typeof communityHomeHTML === 'function' ? communityHomeHTML() : ''}`;
 };
 /* 이 파일이 늦게 불러와져서, 그 전에 이미 옛 홈이 그려졌다면 새 홈으로 한 번 다시 그려요 */

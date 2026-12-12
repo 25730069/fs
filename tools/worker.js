@@ -25,6 +25,7 @@ const NEXT_MODEL_STATUS = new Set([404, 429]);   // 이 모델은 못 씀(없음
 const PHOTO_DEADLINE_MS = 40000;                 // 사진: 앱(60초)보다 짧게. 18초면 첫 모델이 느릴 때 다음 모델을 못 써요
 const LINK_DEADLINE_MS = 32000;                  // 링크: 페이지 읽기 + AI 호출이라 더 길게
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const WORKER_VER = '0.5.2';   // 앱이 "서버(Worker)가 최신인지" 알아보는 용도
 const PARTS = {
   상의: ['어깨', '가슴', '소매', '총장'], 아우터: ['어깨', '가슴', '소매', '총장'],
   하의: ['허리', '힙', '허벅지', '총장'], 원피스: ['어깨', '가슴', '허리', '총장']
@@ -366,7 +367,7 @@ export default {
       return json({ error: quota ? 'quota' : 'upstream', tried }, quota ? 429 : 502, cors);
     }
     const out = sanitize(parsed || { sizes: [] }, cat), ll = parsed && parsed.looksLike;
-    out.provider = (parsed && parsed._provider) || ''; if (tried.length) out.tried = tried;   // 원인 확인용
+    out.ver = WORKER_VER; out.provider = (parsed && parsed._provider) || ''; if (tried.length) out.tried = tried;   // 원인 확인용
     if (!out.sizes.length) out.raw = String((parsed && parsed._raw) || JSON.stringify(parsed || {})).slice(0, 300);   // 못 읽었을 때 AI가 뭐라고 답했는지(원인 확인용)
     if (!out.sizes.length && ['상의', '하의', '원피스', '아우터'].includes(ll) && ll !== cat) out.looksLike = ll;   // 옷 종류가 다르면 앱이 바꿔 읽게 알려요
     return json(out, 200, cors);   // 읽지 못함 → 앱이 "사진에서 사이즈표를 읽지 못했어요"로 안내해요

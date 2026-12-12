@@ -15,7 +15,7 @@
   --sh-in:inset 0 1px 3px rgba(0,0,0,.14);
   --shadow:none;
   --p-yellow:#ffffff; --p-blue:#ffffff; --p-pink:#ffffff;
-  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --font:'Pretendard Variable','Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}

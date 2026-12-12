@@ -35,7 +35,7 @@ const AI = (() => {
     console.log('[AI] 읽은 AI:', data.provider || '(없음)', '· 사이즈', (data.sizes || []).map(s => s.size).join(', ') || '없음', data.tried ? '· 실패한 시도 ' + triedText(data.tried) : '');
     const chart = clean(data, cat);
     if (!Object.keys(chart).length && data && CATS.includes(data.looksLike) && data.looksLike !== cat) throw Object.assign(fail('unreadable'), { message: '이 표는 ' + data.looksLike + ' 사이즈표 같아요', switchTo: data.looksLike, detail: '선택한 옷 종류(' + cat + ')와 표의 종류(' + data.looksLike + ')가 달라요' });
-    if (!Object.keys(chart).length) throw Object.assign(fail('unreadable'), { detail: 'AI는 응답했지만 표에서 사이즈를 찾지 못했어요 · 읽은 사이즈 ' + ((data && data.sizes) || []).length + '개' + (data && data.provider ? ' · 읽은 AI: ' + data.provider : '') + (data && data.tried ? ' · 실패: ' + triedText(data.tried) : '') + (data && data.raw ? ' · AI 응답: ' + String(data.raw).slice(0, 160) : '') });
+    if (!Object.keys(chart).length) throw Object.assign(fail('unreadable'), { detail: (data && data.ver ? '' : '⚠ 서버(Worker)가 예전 버전이에요. tools/worker.js 를 Cloudflare 에 다시 Deploy 해 주세요 · ') + 'AI는 응답했지만 표에서 사이즈를 찾지 못했어요 · 읽은 사이즈 ' + ((data && data.sizes) || []).length + '개' + (data && data.provider ? ' · 읽은 AI: ' + data.provider : '') + (data && data.tried ? ' · 실패: ' + triedText(data.tried) : '') + (data && data.raw ? ' · AI 응답: ' + String(data.raw).slice(0, 160) : '') });
     return chart;
   }
   /* 응답 검증: 알려진 사이즈·부위만, 숫자 범위 안의 값만 받아요(AI가 이상한 값을 줘도 화면이 깨지지 않게) */
