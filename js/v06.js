@@ -46,6 +46,7 @@ function otherFolders() {
     }
     if (!rows) { name = nickOfU(u) + '의 옷장'; mood = '데일리'; rows = all.slice(0, 8); }
     const worries = WORRIES.filter(([, parts, vals]) => rows.some(r => parts.some(pt => vals.includes((r.fd || {})[pt])) || (parts.includes('총장') && r.lo === '짧은 편'))).map(w => w[0]);
+    mood = { 데일리: '캐주얼', 출근룩: '클래식', 캐주얼: '캐주얼', 스트릿: '스트릿', 미니멀: '미니멀', 러블리: '로맨틱' }[mood] || mood;
     return { id: 'F' + u, u, nick: nickOfU(u), h: DB.U[u][0], w: DB.U[u][1], name, mood, kinds: [...new Set(rows.map(r => r.p.c))], worries, desc: (rows[0].t || '').split(/[.!?\n]/).filter(x => !/키|kg|사이즈 샀/.test(x))[0]?.trim().slice(0, 50) || '', color: FCOL[(i * 3 + 1) % FCOL.length], rows, likes: 90 + hash(u) % 320 };
   });
   return _of;
@@ -124,7 +125,7 @@ V.records = () => {
   seedV06(); if (RK === '전체') RK = '내 옷장';
   const closet = RK === '내 옷장', n = recordItems().length, fs = S.folders || [];
   const fcards = fs.map(f => `<button class="mf c-${f.color}" data-a="openMyFolder" data-v="${f.id}"><span class="mf-t">${esc(f.name)}</span><span class="mf-m">옷 ${f.items.length} · ${f.pub ? '공개' : '비공개'}</span></button>`).join('');
-  return `<div class="hero6" style="padding-top:2px">${segHTML(['분석', '내 옷장'], RK, 'rkTab', 'dk')}<h1 class="disp" style="margin-top:18px">${closet ? '입어본 옷' : '측정한 옷'}<br>${U6(`<span class="cnt" data-n="${n}">${n}</span>벌`)}</h1></div>
+  return `<div class="hero6" style="padding-top:2px">${segHTML(['분석', '내 옷장'], RK, 'rkTab', 'dk')}</div>
   ${closet ? `<div class="sec"><div class="sec-h"><h3>폴더</h3></div></div><div class="frow">${fcards}<button class="mf new" data-a="folderNew">${ico('plus', 'ico')}<span>새 폴더</span></button></div>` : ''}
   <div class="sec"><div class="sec-h"><h3>${closet ? '옷' : '분석'}</h3><button class="link" data-a="rSort" style="text-decoration:none">${RSORT === 'new' ? '최신순' : '오래된순'} ⇅</button></div></div>
   <div id="rlist">${recordListHTML()}</div><div style="height:90px"></div>
@@ -138,13 +139,14 @@ V.foldernew = () => `${topbar('새 폴더', { left: 'close' })}
   <div class="fh c-${FN.color}" style="margin-top:8px;min-height:150px"><div class="fh-s">미리보기</div><h1 class="disp" id="fn-pv" style="margin-top:34px">${esc(FN.name) || '폴더 이름'}</h1></div>
   <div class="pad" style="padding-top:22px"><div class="field"><label class="f" for="fn-n">이름</label><input id="fn-n" class="inp rnd" maxlength="20" data-i="fn" data-k="name" value="${esc(FN.name)}" placeholder="예: 출근룩, 전부 M"></div>
   <div class="field"><label class="f" for="fn-d">한 줄 소개</label><input id="fn-d" class="inp rnd" maxlength="50" data-i="fn" data-k="desc" value="${esc(FN.desc)}" placeholder="폴더를 소개해 주세요"></div>
-  <div class="field"><label class="f">분위기 <span class="mute xs b">(선택)</span></label><div class="chips">${MOODS.map(m => `<button class="chip ${FN.mood === m ? 'on' : ''}" data-a="fnMood" data-v="${m}">${m}</button>`).join('')}</div></div>
-  <div class="row between" style="padding:6px 0"><span>다른 사람에게 공개</span>${swHTML(FN.pub, 'fnPub')}</div></div>
+  <div class="field"><label class="f">스타일 <span class="mute xs b">(선택)</span></label><div class="chips">${STYLE_LIST.map(m => `<button class="chip ${FN.mood === m ? 'on' : ''}" data-a="fnMood" data-v="${m}">${m}</button>`).join('')}</div></div>
+  <div class="field"><label class="f">공개 범위</label><div class="pubseg">${[[false, '비공개', 'lock'], [true, '공개', 'globe']].map(([v, t, ic]) => `<button class="${FN.pub === v ? 'on' : ''}" data-a="fnPubSet" data-v="${v}">${pubIco(ic)}${t}</button>`).join('')}</div><div class="xs mute" style="margin-top:8px">${FN.pub ? '누구나 보고 댓글을 남길 수 있어요' : '나만 볼 수 있어요'}</div></div></div>
   <div class="dock"><button class="btn pri full" data-a="fnNext">다음 · 옷 고르기</button></div>`;
 INP.fn = t => { FN[t.dataset.k] = t.value; if (t.dataset.k === 'name') { const e = $('#fn-pv'); if (e) e.textContent = t.value || '폴더 이름'; } };
 ACT.fnColor = t => { FN.color = t.dataset.v; reRender(); };
 ACT.fnMood = t => { FN.mood = FN.mood === t.dataset.v ? '' : t.dataset.v; reRender(); };
 ACT.fnPub = () => { FN.pub = !FN.pub; reRender(); };
+ACT.fnPubSet = t => { FN.pub = t.dataset.v === 'true'; reRender(); };
 ACT.fnNext = async () => {
   if (!FN.name.trim()) {
     toast('폴더 이름을 입력해 주세요');
@@ -180,9 +182,8 @@ let FPQ = '', FPC = '전체';
 V.folderpick = p => {
   const f = S.folders.find(x => x.id === p.id), q = FPQ.trim();
   const list = S.closet.filter(c => (FPC === '전체' || c.cat === FPC) && (!q || findIn(c.name, q) || findIn(c.brand, q)));
-  return `${topbar(f.name, { left: 'back' })}<div class="hero6" style="padding-top:0"><h1 class="disp">담을 옷 ${U6(f.items.length + '벌')}</h1></div>
-  <div class="pad" style="padding-bottom:0"><div class="search"><input id="fp-q" class="inp rnd" data-i="fpq" value="${esc(FPQ)}" placeholder="내 옷장에서 찾기" autocomplete="off">${ico('search')}</div></div>
-  <div class="chips" style="padding:12px 16px">${chipsHTML(['전체', ...CATS], FPC, 'fpCat')}</div>
+  return `${topbar(f.name, { left: 'back' })}
+  ${fbar('fp-q', 'fpq', '내 옷장에서 찾기', FPQ, FPC !== '전체' ? 1 : 0, 'fpFilter')}<div style="height:12px"></div>
   ${list.length ? `<div class="pgrid3">${list.map(c => { const on = f.items.includes(c.id), pr = prodById[c.productId]; return `<button class="pk ${on ? 'on' : ''}" data-a="fpTog" data-v="${c.id}" data-f="${f.id}"><span class="ph"><span>이미지</span>${pr ? pimg(pr.id) : ''}<i class="ck">${on ? '✓' : ''}</i></span><b class="bn6">${esc(c.brand || '')}</b><span class="xs mute">${esc(c.size)} · ${OVL[c.overall] || ''}</span></button>`; }).join('')}</div>` : `<div class="empty"><b class="en">담을 옷이 없어요</b><div class="mt12"><button class="btn s pri" data-a="closetNew">옷 추가하기</button></div></div>`}
   <div style="height:90px"></div><div class="dock"><button class="btn pri full" data-a="fpDone" data-v="${f.id}">폴더에 담기</button></div>`;
 };
@@ -196,10 +197,7 @@ ACT.fpTog = async t => {
 
   const item = S.closet.find(c => c.id === id);
 
-  if (!item || !item.productId) {
-    toast('상품 정보가 없는 옷은 아직 폴더에 저장할 수 없어요.');
-    return;
-  }
+  if (!item) return;
 
   const alreadyAdded = f.items.includes(item.id);
 
@@ -207,14 +205,14 @@ ACT.fpTog = async t => {
     if (alreadyAdded) {
       await window.FS_FOLDER_DB.removeItem(
         f.id,
-        item.productId
+        item.productId || ('C:' + item.id)
       );
 
       f.items = f.items.filter(x => x !== item.id);
     } else {
       await window.FS_FOLDER_DB.addItem(
         f.id,
-        item.productId,
+        item.productId || ('C:' + item.id),
         item.size || '',
         item.memo || ''
       );
@@ -235,7 +233,7 @@ V.myfolder = p => {
   const f = S.folders.find(x => x.id === p.id); if (!f) return `${topbar('폴더')}${emptyHTML()}`;
   const its = f.items.map(id => S.closet.find(c => c.id === id)).filter(Boolean), sv = S.likes.folder || [];
   return `${topbar('내 폴더', { right: `<span class="row" style="gap:6px"><button class="ib" data-a="mfEdit" data-v="${f.id}" aria-label="폴더 수정">✎</button><button class="ib" data-a="mfDel" data-v="${f.id}" aria-label="폴더 삭제">${ico('close')}</button></span>` })}
-  <div class="fh c-${f.color}"><div class="row between"><span class="pl sm2">${f.pub ? '공개' : '비공개'}</span><button class="link" data-a="mfPub" data-v="${f.id}" style="text-decoration:none">${f.pub ? '비공개로' : '공개로'}</button></div><h1 class="disp" style="margin-top:14px">${br(f.name)}</h1>${f.desc ? `<p>${esc(f.desc)}</p>` : ''}<div class="pls">${plb('옷 ' + its.length)}</div></div>
+  <div class="fh c-${f.color}"><div class="row between"><span class="pl sm2 row" style="gap:5px">${pubIco(f.pub ? 'globe' : 'lock')}${f.pub ? '공개' : '비공개'}</span><button class="link" data-a="mfPub" data-v="${f.id}" style="text-decoration:none">${f.pub ? '비공개로' : '공개로'}</button></div><h1 class="disp" style="margin-top:14px">${br(f.name)}</h1>${f.desc ? `<p>${esc(f.desc)}</p>` : ''}<div class="pls">${plb('옷 ' + its.length)}</div></div>
   <div class="row between" style="padding:26px 20px 8px"><h3 class="h22">옷 ${its.length}</h3><span class="row" style="gap:8px"><button class="pl sm2 ${MFM === 'sort' ? 'dk' : ''}" data-a="mfMode" data-v="sort">순서 바꾸기</button><button class="pl sm2 ${MFM === 'rm' ? 'dk' : ''}" data-a="mfMode" data-v="rm">빼기</button></span></div>
   ${its.map((c, i) => { const pr = prodById[c.productId]; return `<div class="frw" style="align-items:center"><span class="ph" style="width:60px;height:74px;flex:none;border-radius:12px"><span>이미지</span>${pr ? pimg(pr.id) : ''}</span><span class="grow" style="min-width:0"><span class="bn6" style="display:block">${esc(c.brand || '')}</span><span style="display:block;font-size:14.5px">${esc(c.name || '')}</span><span class="sm" style="display:block;margin-top:5px;font-weight:${OVW[c.overall] || 600}">${esc(c.size)} · ${OVL[c.overall] || ''}</span></span>${MFM === 'sort' ? `<span class="row" style="gap:2px"><button class="ib" data-a="mfMove" data-f="${f.id}" data-v="${i}" data-d="-1" aria-label="위로" ${i === 0 ? 'disabled' : ''}>▲</button><button class="ib" data-a="mfMove" data-f="${f.id}" data-v="${i}" data-d="1" aria-label="아래로" ${i === its.length - 1 ? 'disabled' : ''}>▼</button></span>` : MFM === 'rm' ? `<button class="pl sm2" data-a="mfRm" data-f="${f.id}" data-v="${c.id}">빼기</button>` : ''}</div>`; }).join('') || '<div class="empty"><b class="en">아직 담은 옷이 없어요</b></div>'}
   <div style="height:90px"></div><div class="dock"><button class="btn pri full" data-a="mfAdd" data-v="${f.id}">${ico('plus', 'ico')} 옷 담기</button></div>`;
@@ -376,7 +374,7 @@ ACT.mfRm = async t => {
   try {
     await window.FS_FOLDER_DB.removeItem(
       f.id,
-      closetItem.productId
+      closetItem.productId || ('C:' + closetItem.id)
     );
 
     f.items = f.items.filter(x => x !== closetItem.id);
@@ -491,7 +489,7 @@ ACT.caSave = async () => {
     if (f) {
       await window.FS_FOLDER_DB.addItem(
         f.id,
-        item.productId,
+        item.productId || ('C:' + item.id),
         item.size || '',
         item.memo || ''
       );
@@ -518,19 +516,19 @@ const myReplies = () => Object.entries(S.replies || {}).flatMap(([rid, a]) => a.
 V.my = () => {
   seedV06();
   const b = S.body, nr = S.loggedIn ? S.closet.filter(c => c.pub).length : 0, nrp = S.loggedIn ? myReplies().length : 0;
-  return `<div class="hero6"><small>마이</small><h1 class="disp">${S.loggedIn ? `안녕하세요,<br>${U6(esc(S.profile.nick))}님` : `로그인하고<br>${U6('나만의 핏')}을 이어가요`}</h1></div>
+  return `<div style="height:8px"></div>
   ${S.loggedIn ? `<button class="pfrow" data-a="goProfile">${avatar(48)}<span class="grow"><b>${esc(S.profile.nick)}</b><span class="xs mute" style="display:block">@${esc(S.profile.uid)}</span></span><span class="cbtn lt">${ico('chev', 'ico')}</span></button>` : `<div class="pad" style="padding-bottom:0"><button class="btn pri full" data-a="goLogin">로그인 · 회원가입</button></div>`}
   ${S.loggedIn ? `<button class="body6" data-a="goMyfit"><span class="row between"><span class="pl sm2 dk">마이핏</span><b class="sm">수정</b></span>${b ? `<span class="bigno"><span class="cnt" data-n="${b.h}">${b.h}</span><i>cm</i> <span class="cnt" data-n="${b.w}">${b.w}</span><i>kg</i></span><span class="sm" style="display:block;margin-top:8px">${esc(b.pref || '기본 핏')}</span>` : `<span class="disp" style="display:block;margin-top:18px;font-size:28px">키와 몸무게를<br>입력해 주세요</span>`}</button>` : ''}
-  <div class="mlist">${mrow6('goMine', '내 후기', nr ? nr + '개 ' : '')}${mrow6('goLikes', '찜')}${mrow6('goRecent', '최근 본 상품')}${mrow6('goSettings', '설정')}</div><div style="height:24px"></div>`;
+  <div class="mlist">${mrow6('goMine', '내 후기', nr ? nr + '개 ' : '')}${mrow6('goLikes', '찜')}${mrow6('goRecent', '최근 본 상품')}${mrow6('goSettings', '설정')}</div>${S.loggedIn ? `<div class="mlist" style="margin-top:8px"><button class="mrow" data-a="logout"><span class="mute">로그아웃</span></button></div>` : ''}<div style="height:24px"></div>`;
 };
 ACT.goMine = () => go('mine'); ACT.goSettings = () => go('settings');
 V.mine = () => {
   const rv = S.closet.filter(c => c.pub).sort((x, y) => (y.date || '').localeCompare(x.date || ''));
   const fitC = { 작음: 'tight', 정핏: 'ok', 여유: 'loose' };
-  return `${topbar('내 후기')}<div class="hero6" style="padding-top:6px"><h1 class="disp">${U6(`<span class="cnt" data-n="${rv.length}">${rv.length}</span>개`)}의<br>후기</h1></div>
+  return `${topbar('내 후기')}
   ${rv.length ? rv.map(c => { const pr = prodById[c.productId]; return `<button class="mrv6" data-a="openMyReview" data-v="${c.id}"><span class="ph" style="width:56px;height:66px;flex:none;border-radius:12px"><span>이미지</span>${pr ? pimg(pr.id) : ''}</span><span class="grow" style="min-width:0"><span class="row between" style="align-items:flex-start"><span><span class="bn6" style="display:block">${esc(c.brand || '')}</span><span style="font-size:14.5px;display:block">${esc(c.name || '')}</span></span><span class="xs mute">${esc((c.date || '').slice(5))}</span></span><span class="row" style="gap:6px;margin-top:7px"><span class="pl">${esc(c.size)} 구매</span><span class="pl mv-${fitC[c.overall] || 'ok'}">${OVL[c.overall] || ''}</span></span>${c.memo ? `<span class="mmemo6">${esc(c.memo)}</span>` : ''}</span></button>`; }).join('') : '<div class="empty"><b class="en">공개한 후기가 없어요</b><span class="sm">내 옷장에서 옷을 후기로 공개하면 여기에 모여요</span></div>'}<div style="height:24px"></div>`;
 };
-V.settings = () => `${topbar('설정')}<div class="mlist" style="margin-top:8px">${mrow6('goMyfit', '내 신체 치수')}${mrow6('goNset', '알림 설정')}${mrow6('goPw', '비밀번호 변경')}${mrow6('goPrivacy', '개인정보 관리')}${mrow6('goInq', '문의 내역')}${S.loggedIn ? mrow6('logout', '로그아웃') : ''}</div>`;
+V.settings = () => `${topbar('설정')}<div class="mlist" style="margin-top:8px">${mrow6('goNset', '알림 설정')}${mrow6('goPw', '비밀번호 변경')}${mrow6('goPrivacy', '개인정보 관리')}</div>`;
 
 
 /* ================= 추가 개편 (홈 큐레이션 · 목록 페이지 · 내 옷장과 비교 · 필터 · 직접 입력) ================= */
@@ -567,10 +565,10 @@ V.home = () => {
 let RCK = '상품', RCC = '전체', RCS = 'rev';
 ACT.goReco = t => { RCK = t.dataset.v || '상품'; RCC = '전체'; go('reco'); };
 V.reco = () => {
-  const ps = recoProducts().filter(p => RCC === '전체' || p.c === RCC);
+  const ps = recoProducts().filter(p => (RCC === '전체' || p.c === RCC) && (!RCQ.trim() || findIn(p.n, RCQ) || findIn((brandById[p.b] || {}).n || '', RCQ)));
   ps.sort(RCS === 'rev' ? (a, c) => (revByProd[c.id]?.length || 0) - (revByProd[a.id]?.length || 0) : RCS === 'low' ? (a, c) => a.pr - c.pr : (a, c) => c.pr - a.pr);
   return `${topbar('나를 위한 추천')}<div class="pad" style="padding-bottom:0">${segHTML(['상품', '브랜드'], RCK, 'rcKind', 'dk')}</div>
-  ${RCK === '상품' ? `<div class="chips scroll" style="padding:14px 16px 4px">${chipsHTML(['전체', ...BCATS], RCC, 'rcc6')}</div><div class="row between" style="padding:8px 16px"><span class="sm mute">${ps.length}개</span><select class="inp sel6" data-c="rcSort" aria-label="정렬"><option value="rev" ${RCS === 'rev' ? 'selected' : ''}>후기 많은 순</option><option value="low" ${RCS === 'low' ? 'selected' : ''}>가격 낮은 순</option><option value="high" ${RCS === 'high' ? 'selected' : ''}>가격 높은 순</option></select></div><div class="cgrid">${ps.slice(0, 60).map(p => pCard(p)).join('') || '<div class="empty">조건에 맞는 상품이 없어요</div>'}</div>`
+  ${RCK === '상품' ? `${fbar('rcq', 'rcq', '상품 검색', RCQ, RCC !== '전체' ? 1 : 0, 'rcFilter')}<div class="row between" style="padding:14px 16px 8px"><span class="sm mute">${ps.length}개</span><select class="inp sel6" data-c="rcSort" aria-label="정렬"><option value="rev" ${RCS === 'rev' ? 'selected' : ''}>후기 많은 순</option><option value="low" ${RCS === 'low' ? 'selected' : ''}>가격 낮은 순</option><option value="high" ${RCS === 'high' ? 'selected' : ''}>가격 높은 순</option></select></div><div class="cgrid">${ps.slice(0, 60).map(p => pCard(p)).join('') || '<div class="empty">조건에 맞는 상품이 없어요</div>'}</div>`
     : `<div class="list" style="margin-top:8px">${recoBrands().map(x => `<button class="brand-row" data-a="openBrand" data-v="${x.b.id}"><span class="logo im">이미지${bimg(x.b.id)}</span><span class="grow"><b>${esc(x.b.n)}</b><span class="xs mute" style="display:block">맞는 옷 ${x.fits}개 · ${(x.b.st || []).slice(0, 2).join(' · ')}</span></span><span class="chev">${ico('chev', 'ico')}</span></button>`).join('') || '<div class="empty">추천 브랜드가 아직 없어요</div>'}</div>`}<div style="height:24px"></div>`;
 };
 ACT.rcKind = t => { RCK = t.dataset.v; reRender(); }; ACT.rcc6 = t => { RCC = t.dataset.v; reRender(); }; CHG.rcSort = t => { RCS = t.value; reRender(); };
@@ -633,7 +631,7 @@ function flSheet() {
   <div class="field">${rgHTML('w', WT_MIN, WT_MAX, 'kg', of.map(f => f.w), s.wmin, s.wmax)}${pre('w')}</div>
   <div class="field"><label class="f">옷 종류</label><div class="chips">${ch(CATS, s.kinds, 'kinds')}</div></div>
   <div class="field"><label class="f">사이즈 고민</label><div class="chips">${ch(WORRIES.map(w => w[0]), s.worries, 'worries')}</div></div>
-  <div class="field"><label class="f">분위기</label><div class="chips">${ch(MOODS, s.moods, 'moods')}</div></div>
+  <div class="field"><label class="f">스타일</label><div class="chips">${ch(STYLE_LIST, s.moods, 'moods')}</div></div>
   </div>
   <div class="row mt16"><button class="btn flat" data-a="flReset" style="width:96px">초기화</button><button class="btn pri grow" id="fl-go" data-a="flApply">${flList(s).length}개 보기</button></div>`);
 }
@@ -747,7 +745,7 @@ V.records = () => {
   const closet = RK === '내 옷장', n = recordItems().length, fs = S.folders || [];
   const fcards = fs.map(f => `<button class="mf c-${f.color}" data-a="openMyFolder" data-v="${f.id}"><span class="mf-t">${esc(f.name)}</span><span class="mf-m">옷 ${f.items.length} · ${f.pub ? '공개' : '비공개'}</span></button>`).join('');
   const act = [...RX.cats.map(v => ['cats', v, v]), ...RX.brands.map(v => ['brands', v, v]), ...RX.sizes.map(v => ['sizes', v, v + ' 사이즈']), ...RX.fit.map(v => ['fit', v, '입어보니 ' + v]), ...RX.folders.map(v => ['folders', v, (fs.find(f => f.id === v) || {}).name || '폴더']), ...(RX.pub ? [['pub', RX.pub, RX.pub]] : []), ...(RX.period !== '전체' ? [['period', RX.period, RX.period]] : [])];
-  return `<div class="hero6" style="padding-top:2px">${segHTML(['분석', '내 옷장'], RK, 'rkTab', 'dk')}<h1 class="disp" style="margin-top:18px">${closet ? '입어본 옷' : '측정한 옷'}<br>${U6(`<span class="cnt" data-n="${rxBase().length}">${rxBase().length}</span>벌`)}</h1></div>
+  return `<div class="hero6" style="padding-top:2px">${segHTML(['분석', '내 옷장'], RK, 'rkTab', 'dk')}</div>
   <div class="rxwrap" style="padding:18px 16px 0"><div class="search"><input id="rxq" class="inp rnd" data-i="rxq" value="${esc(RX.q)}" placeholder="브랜드·상품명·사이즈·종류로 검색" autocomplete="off" enterkeyhint="search">${ico('search')}</div><div class="rxdd" id="rxdd"></div></div>
   ${act.length ? `<div class="chips scroll" style="padding:12px 16px 0">${act.map(([k, v, l]) => `<button class="chip x" data-a="rxRm" data-k="${k}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}<button class="chip" style="border:1px dashed #ccc;background:#fff" data-a="rfClear">전체 해제</button></div>` : ''}
   ${closet ? `<div class="sec" style="padding-top:26px"><div class="sec-h"><h3>폴더</h3></div></div><div class="frow">${fcards}<button class="mf new" data-a="folderNew">${ico('plus', 'ico')}<span>새 폴더</span></button></div>` : ''}
@@ -907,11 +905,11 @@ V.brandDetail = p => {
     const all = PR.filter(q => q.b === b.id).map(q => [q, (revByProd[q.id] || []).length]).filter(x => x[1]).sort((x, y) => y[1] - x[1]);
     if (DF.pr && !all.some(x => x[0].id === DF.pr)) DF.pr = null;
     const rs = (DF.pr ? revByProd[DF.pr] || [] : all.flatMap(x => revByProd[x[0].id] || [])).slice().sort((x, y) => (y.d || '').localeCompare(x.d || '')).slice(0, 30);
-    body = `${all.length > 1 ? `<div class="chips scroll" style="padding:12px 16px 2px"><button class="chip ${DF.pr ? '' : 'on'}" data-a="dfPr" data-v="">전체 ${all.reduce((a, x) => a + x[1], 0)}</button>${all.slice(0, 10).map(([q, n]) => `<button class="chip ${DF.pr === q.id ? 'on' : ''}" data-a="dfPr" data-v="${q.id}">${esc(q.n.length > 12 ? q.n.slice(0, 12) + '…' : q.n)} ${n}</button>`).join('')}</div>` : ''}${rs.length ? rs.map(reviewWithProd).join('') : emptyHTML('아직 후기가 없어요')}`;
+    const rq = (DF.rq || '').trim(), rs2 = rq ? rs.filter(r => findIn(r.t || '', rq) || findIn((prodById[r.p] || {}).n || '', rq)) : rs;
+    body = `${fbar('dfrq', 'dfrq', '후기·상품 검색', DF.rq || '', DF.pr ? 1 : 0, 'dfRvFilter')}${rs2.length ? rs2.map(reviewWithProd).join('') : emptyHTML(rq || DF.pr ? '조건에 맞는 후기가 없어요' : '아직 후기가 없어요')}`;
   } else {
-    body = `<div style="padding:10px 16px 0"><div class="search"><input id="pq" class="inp" data-i="pq" value="${esc(DF.q)}" placeholder="이 브랜드 상품 검색" autocomplete="off">${ico('search')}</div></div>
-    <div style="padding-top:10px"><div class="chips scroll">${chipsHTML(['전체', ...BCATS.filter(c => PR.some(q => q.b === b.id && q.c === c))], DF.cat, 'dfCat')}</div></div>
-    <div class="row between" style="padding:8px 16px"><span class="sm mute" id="dfcnt">${dfProducts().length}개</span><span class="row" style="gap:8px">${sortSelect(DF.sort || defSort(), 'dfSort')}</span></div>${sortHint(DF.sort || defSort())}
+    body = `${fbar('pq', 'pq', '이 브랜드 상품 검색', DF.q, DF.cat !== '전체' ? 1 : 0, 'dfPrFilter')}
+    <div class="row between" style="padding:14px 16px 8px"><span class="sm mute" id="dfcnt">${dfProducts().length}개</span><span class="row" style="gap:8px">${sortSelect(DF.sort || defSort(), 'dfSort')}</span></div>${sortHint(DF.sort || defSort())}
     <div id="pgrid">${pgridHTML(dfProducts(), 'dfClear')}</div>`;
   }
   return head + body + '<div style="height:20px"></div>';
@@ -1255,3 +1253,36 @@ ACT.mrvDel = t => sheet(`<h3>이 후기를 삭제할까요?</h3><p class="sub">�
 ACT.mrvDelDo = t => { closeSheet(); ACT.cDel(t); };
 
 ACT.fToCm = () => { const e = document.getElementById('fcm-top'), v = document.getElementById('view'); if (e && v) v.scrollTo({ top: Math.max(0, e.offsetTop - 70), behavior: 'smooth' }); };
+
+/* ---------- 공용: 검색줄 + 필터 버튼 + 필터 시트 (폴더 화면 형식으로 통일) ---------- */
+const fbar = (id, key, ph, val, n, open) => `<div class="flbar"><div class="search"><input id="${id}" class="inp rnd" data-i="${key}" value="${esc(val)}" placeholder="${esc(ph)}" autocomplete="off">${ico('search')}</div><button class="fbtn6 ${n ? 'on' : ''}" data-a="${open}" aria-label="필터">${ico('filter', 'ico')}${n ? `<i>${n}</i>` : ''}</button></div>`;
+const keepFocus = id => { reRender(); const i = document.getElementById(id); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } };
+let GFG = null;
+function gfOpen(title, groups) { GFG = { title, groups }; gfDraw(); }
+function gfDraw() {
+  const g = GFG;
+  sheet(`<h3>${esc(g.title)}</h3><div class="mt16">${g.groups.map((x, i) => `<div class="field"><label class="f">${esc(x.label)}</label><div class="chips">${x.opts.map(([v, l]) => `<button class="chip ${x.cur() === v ? 'on' : ''}" data-a="gfPick" data-g="${i}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div></div>`).join('')}</div>
+  <div class="row mt16" style="gap:8px"><button class="btn flat grow" data-a="gfReset">초기화</button><button class="btn pri grow" data-a="gfDone">완료</button></div>`);
+}
+ACT.gfPick = t => { GFG.groups[+t.dataset.g].set(t.dataset.v); gfDraw(); };
+ACT.gfReset = () => { GFG.groups.forEach(x => x.set(x.opts[0][0])); gfDraw(); };
+ACT.gfDone = () => { closeSheet(); reRender(); };
+
+INP.dfrq = t => { DF.rq = t.value; keepFocus('dfrq'); };
+ACT.dfRvFilter = () => {
+  const b = brandById[DF.id], all = PR.filter(q => q.b === b.id).map(q => [q, (revByProd[q.id] || []).length]).filter(x => x[1]).sort((x, y) => y[1] - x[1]);
+  gfOpen('후기 필터', [{ label: '상품', opts: [['', '전체'], ...all.slice(0, 12).map(([q, n]) => [q.id, (q.n.length > 14 ? q.n.slice(0, 14) + '…' : q.n) + ' ' + n])], cur: () => DF.pr || '', set: v => { DF.pr = v || null; } }]);
+};
+ACT.dfPrFilter = () => {
+  const b = brandById[DF.id];
+  gfOpen('상품 필터', [{ label: '옷 종류', opts: ['전체', ...BCATS.filter(c => PR.some(q => q.b === b.id && q.c === c))].map(c => [c, c]), cur: () => DF.cat, set: v => { DF.cat = v; } }]);
+};
+
+let RCQ = '';
+INP.rcq = t => { RCQ = t.value; keepFocus('rcq'); };
+ACT.rcFilter = () => gfOpen('상품 필터', [{ label: '옷 종류', opts: ['전체', ...BCATS].map(c => [c, c]), cur: () => RCC, set: v => { RCC = v; } }]);
+ACT.fpFilter = () => gfOpen('옷 필터', [{ label: '옷 종류', opts: ['전체', ...CATS].map(c => [c, c]), cur: () => FPC, set: v => { FPC = v; } }]);
+
+const pubIco = k => k === 'lock'
+  ? '<svg class="pubic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+  : '<svg class="pubic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9S14.6 18.3 12 21c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.3 12 3z"/></svg>';

@@ -50,7 +50,7 @@
         items: items
   .map(item => {
     const closetItem = (S.closet || []).find(c =>
-      c.productId === item.product_id &&
+      (c.productId || ('C:' + c.id)) === item.product_id &&
       (c.size || '') === (item.size || '')
     );
 

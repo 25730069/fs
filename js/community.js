@@ -6,7 +6,7 @@
 const CM_KINDS = ['질문', '후기', '코디'];
 const CM_PH = { 질문: '예) 키 163에 54kg인데 이 셔츠 S랑 M 중에 뭐가 나을까요? 어깨가 넓은 편이에요.', 후기: '예) M 샀는데 어깨는 딱 맞고 소매가 2cm 정도 길어요. 세탁 후 줄어들지 않았어요.', 코디: '예) 오버핏 니트에 와이드 슬랙스. 니트는 한 치수 크게 입었어요.' };
 const CM = { posts: [], comments: {}, dbOk: null, loaded: false };   // dbOk: null=확인 전, true=DB 사용, false=메모리
-let CMF = { kind: '전체', c: '전체', sim: false, sort: 'new', n: 30 };
+let CMF = { kind: '전체', c: '전체', q: '', sim: false, sort: 'new', n: 30 };
 let CW = null, CMRP = '', CMTO = null, CMQ = '';
 
 /* ---------- 더미 글 (재현 가능하게 hash 로 생성) ---------- */
@@ -77,12 +77,14 @@ function cmFeed(f = CMF) {
   cmAll().forEach(p => {
     if (f.kind !== '전체' && p.kind !== f.kind) return;
     if (f.c !== '전체' && p.cat !== f.c) return;
+    if (f.q && f.q.trim() && !findIn(String(p.body || p.t || '') + ' ' + ((prodById[p.pid] || {}).n || ''), f.q)) return;
     if (f.sim && b && !cmSim(p.h, p.w)) return;
     items.push({ t: 'p', p, ts: p.ts || 0, n: cmCount(p), sim: cmSim(p.h, p.w) });
   });
   if (f.kind === '전체' || f.kind === '후기') RV.forEach(r => {
     const pr = prodById[r.p], u = DB.U[r.u]; if (!pr || !u || !genderOk(pr)) return;
     if (f.c !== '전체' && pr.c !== f.c) return;
+    if (f.q && f.q.trim() && !findIn(String(r.t || '') + ' ' + pr.n, f.q)) return;
     if (f.sim && b && !cmSim(u[0], u[1])) return;
     items.push({ t: 'r', r, ts: rvTs(r), n: repN(r), sim: cmSim(u[0], u[1]) });
   });
@@ -116,8 +118,8 @@ V.community = () => {
   const kinds = ['전체', ...CM_KINDS];
   return `${topbar('커뮤니티', { right: `<button class="ib" data-a="cmWrite" aria-label="글쓰기">${ico('plus')}</button>` })}
   <div class="tabs t0">${kinds.map(k => `<button class="${CMF.kind === k ? 'on' : ''}" data-a="cmKind" data-v="${k}">${k}</button>`).join('')}</div>
-  <div class="chips scroll" style="padding:14px 16px 4px">${chipsHTML(['전체', ...CATS], CMF.c, 'cmCat')}</div>
-  <div class="row between" style="padding:8px 16px"><span class="sm mute">${rs.length.toLocaleString('ko-KR')}개</span><select class="inp sel6" data-c="cmSort" aria-label="정렬"><option value="new" ${CMF.sort === 'new' ? 'selected' : ''}>최신순</option><option value="rep" ${CMF.sort === 'rep' ? 'selected' : ''}>답글 많은 순</option>${b ? `<option value="sim" ${CMF.sort === 'sim' ? 'selected' : ''}>비슷한 체형순</option>` : ''}</select></div>
+  ${fbar('cmq', 'cmq', '글·상품 검색', CMF.q, CMF.c !== '전체' ? 1 : 0, 'cmFilter')}
+  <div class="row between" style="padding:14px 16px 8px"><span class="sm mute">${rs.length.toLocaleString('ko-KR')}개</span><select class="inp sel6" data-c="cmSort" aria-label="정렬"><option value="new" ${CMF.sort === 'new' ? 'selected' : ''}>최신순</option><option value="rep" ${CMF.sort === 'rep' ? 'selected' : ''}>답글 많은 순</option>${b ? `<option value="sim" ${CMF.sort === 'sim' ? 'selected' : ''}>비슷한 체형순</option>` : ''}</select></div>
   <div class="cm-list">${rs.slice(0, CMF.n).map(x => cmCard(x)).join('') || `<div class="empty">조건에 맞는 글이 없어요<br><button class="btn s pri mt12" data-a="cmWrite">첫 글 쓰기</button></div>`}</div>
   ${rs.length > CMF.n ? `<div class="pad"><button class="btn flat full" data-a="cmMore">더 보기</button></div>` : ''}
   <div class="cm-fab-wrap"><button class="cm-fab" data-a="cmWrite">${ico('plus', 'ico')}글쓰기</button></div><div style="height:16px"></div>`;
@@ -126,6 +128,8 @@ V.talks = V.community;   // 예전 주소(#/talks) 호환
 ACT.goTalks = () => { CMF.n = 30; go('community'); if (!CM.loaded) cmLoad().then(() => { if (stack.at(-1).v === 'community') reRender(); }); };
 ACT.cmKind = t => { CMF.kind = t.dataset.v; CMF.n = 30; reRender(); };
 ACT.cmSimT = () => { CMF.sim = !CMF.sim; reRender(); };
+INP.cmq = t => { CMF.q = t.value; keepFocus('cmq'); };
+ACT.cmFilter = () => gfOpen('커뮤니티 필터', [{ label: '옷 종류', opts: ['전체', ...CATS].map(c => [c, c]), cur: () => CMF.c, set: v => { CMF.c = v; } }]);
 ACT.cmCat = t => { CMF.c = t.dataset.v; reRender(); };
 CHG.cmSort = t => { CMF.sort = t.value; reRender(); };
 ACT.cmMore = () => { CMF.n += 30; reRender(); };

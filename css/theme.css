@@ -99,3 +99,15 @@ body .viewtg button.on { background: var(--surf); box-shadow: var(--sh-1); }
 .btn.liked { background: #8d3555; border-color: #8d3555; color: #fff; }
 .cbtn.lt.hb6.on { background: #fff0f5; color: #8d3555; border: 1.5px solid #8d3555; }
 .cbtn.lt.hb6.on .ico { fill: #8d3555; stroke: #8d3555; }
+
+/* ---------- 폴더 공개 범위 선택 ---------- */
+.pubsel { display: flex; flex-direction: column; gap: 8px; }
+.pubopt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 0; border-radius: 16px; background: var(--ctl); text-align: left; color: #111; }
+.pubopt.on { background: #fff; box-shadow: 0 0 0 2px #111; }
+.pubic { width: 22px; height: 22px; flex: none; }
+.pubck { font-style: normal; font-weight: 800; width: 18px; text-align: center; }
+.pl .pubic { width: 15px; height: 15px; }
+
+.pubseg { display: flex; padding: 4px; border-radius: 16px; background: var(--ctl); }
+.pubseg button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 46px; border: 0; border-radius: 12px; background: none; font-size: 15px; font-weight: 600; color: #777; }
+.pubseg button.on { background: #111; color: #fff; }

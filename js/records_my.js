@@ -23,7 +23,7 @@ V.profile = () => `${topbar('프로필')}<div class="pad">
   <div class="field"><label class="f" for="pf-n">닉네임</label><input id="pf-n" class="inp" maxlength="12" data-i="pf" data-k="nick" value="${esc(PF.nick)}"></div>
   <div class="field"><label class="f" for="pf-u">아이디</label><input id="pf-u" class="inp" maxlength="15" autocapitalize="none" autocomplete="off" data-i="pf" data-k="uid" value="${esc(PF.uid)}" disabled aria-disabled="true"><div id="pf-uh" class="hint" role="status"></div></div>
   <div class="field"><label class="f" for="pf-b">한 줄 소개</label><input id="pf-b" class="inp" maxlength="30" data-i="pf" data-k="bio" value="${esc(PF.bio)}" placeholder="예: 오버핏 좋아하는 160cm"></div>
-  <button class="li" data-a="goStyles" style="border:1px solid var(--line2);border-radius:12px;padding:14px"><span class="grow"><b>선호 스타일</b><span class="sm mute" style="display:block;margin-top:2px">${PF.styles.length ? PF.styles.map(esc).join(', ') : '선택 안 함'}</span></span><span class="chev">›</span></button></div>
+</div>
   <div class="dock"><button class="btn pri full" data-a="pfSave">저장</button></div>`;
 CHG.pfImg = t => { const f = t.files[0]; if (!f) return; readPhoto(f, 400, d => { if (d) { PF.img = d; reRender(); } }); };
 INP.pf = t => {
@@ -65,7 +65,7 @@ ACT.pwSave = () => {
   if (e) { PW.err = e; const h = $('#pw-e'); if (h) h.textContent = e; return; }
   if (S.account) S.account.pw = PW.n1; save(); toast('비밀번호를 변경했어요'); back();
 };
-ACT.goPrivacy = () => { PV = { ok: false, pw: '', err: '' }; go('privacy'); };
+ACT.goPrivacy = () => { PV = { ok: true, pw: '', err: '' }; go('privacy'); };
 V.privacy = () => !PV.ok ? `${topbar('개인정보 관리')}<div class="pad"><h1 class="big">본인 확인을 위해<br>비밀번호를 입력해 주세요</h1><p class="sub">개인정보를 안전하게 지키기 위한 절차예요.</p>
   <div class="field mt16"><label class="f" for="pv-p">비밀번호</label><input id="pv-p" class="inp" type="password" autocomplete="current-password" data-i="pv" value="${esc(PV.pw)}"><div id="pv-e" class="hint" style="color:var(--tight)" role="alert">${esc(PV.err)}</div></div>
   <div class="xs mute" style="text-align:center;margin-top:10px">소셜 로그인 계정은 해당 계정으로 다시 로그인해 확인해요.</div></div><div class="dock"><button class="btn pri full" data-a="pvOk">확인</button></div>`
@@ -85,10 +85,14 @@ ACT.nsetTg = t => { const k = t.dataset.v; S.nset[k] = S.nset[k] === false; save
 V.myfit = () => {
   const hist = S.bodyHistory;
   return `${topbar('마이핏')}<div class="pad"><h1 class="big">내 신체 치수</h1><p class="sub">몸이 변했다면 수정하세요. 이후 측정부터 바로 반영돼요.${S.body?.updated ? ` <span class="b">마지막 수정 ${S.body.updated}</span>` : ''}</p><div class="mt16">${bodyFormHTML()}</div>
+  <div class="field"><label class="f">선호 스타일 <span class="mute b sm">최대 3개 · 맞는 브랜드를 홈에 보여드려요</span></label><div class="chips">${STYLE_LIST.map(k => `<button class="chip ${(S.profile.styles || []).includes(k) ? 'on' : ''}" data-a="mfSty" data-v="${k}">${k}</button>`).join('')}</div>
+  <div class="card fill row between" style="padding:12px 14px;margin-top:12px"><div class="grow"><b class="sm">후기에 스타일 공개</b><div class="xs mute">후기에 스타일 태그가 보여요</div></div><button class="sw ${S.profile.stylePub ? 'on' : ''}" data-a="mfStyPub" role="switch" aria-checked="${!!S.profile.stylePub}" aria-label="스타일 공개"></button></div></div>
   ${hist.length ? `<div class="mt16"><b>이전 기록</b><div class="card mt8 list">${hist.map(h => `<div class="li" style="padding:10px 14px"><span class="sm mute" style="width:78px">${h.updated || '–'}</span><span class="sm num">${h.h}cm · ${h.w}kg${h.chest ? ' · 가슴 ' + h.chest : ''}</span></div>`).join('')}</div></div>` : ''}</div>
   <div class="dock"><button class="btn pri full" data-a="myfitSave">저장</button></div>`;
 };
 const origMyfit = ACT.goMyfit; ACT.goMyfit = () => { loadBD(); origMyfit(); };
+ACT.mfSty = t => { const v = t.dataset.v, a = S.profile.styles || (S.profile.styles = []); if (a.includes(v)) S.profile.styles = a.filter(x => x !== v); else if (a.length >= 3) { toast('스타일은 최대 3개까지 고를 수 있어요'); return; } else a.push(v); save(); const y = $('#view').scrollTop; reRender(); $('#view').scrollTop = y; };
+ACT.mfStyPub = () => { S.profile.stylePub = !S.profile.stylePub; save(); const y = $('#view').scrollTop; reRender(); $('#view').scrollTop = y; };
 ACT.myfitSave = () => { if (commitBody()) { toast('마이핏을 저장했어요'); back(); } };
 
 /* ---------- 로그인 · 회원가입 · 로그아웃 · 회원 탈퇴 (프로토타입: 계정 정보는 이 브라우저에만 저장) ---------- */
@@ -245,8 +249,7 @@ V.records = () => {
   const nf = allRecordItems().filter(needFb).length, n = recordItems().length, rc = rfCount();
   return `${topbar('기록')}
   <div class="tabs t0" id="rtabs">${RK_TABS.map(k => `<button class="${RK === k ? 'on' : ''}" data-a="rkTab" data-v="${k}">${k}</button>`).join('')}</div>
-  <div class="row" style="padding:10px 16px 0;gap:8px"><div class="search grow"><input id="rq" class="inp" data-i="rq" value="${esc(RQ)}" placeholder="상품명·브랜드 검색" autocomplete="off">${ico('search')}</div><button class="btn flat fbtn" data-a="rfOpen" aria-label="필터">${ico('filter')}${rc ? `<span class="badge" style="position:absolute;right:-4px;top:-4px;background:var(--tight);color:#fff">${rc}</span>` : ''}</button></div>
-  <div style="padding:10px 0 0"><div class="chips scroll" style="padding:0 16px">${chipsHTML(['전체', ...CATS], RC, 'rcCat')}</div></div>
+${fbar('rq', 'rq', '상품명·브랜드 검색', RQ, rc, 'rfOpen')}
   <div class="row between" style="padding:10px 16px 2px"><span class="sm mute" id="rcnt">${n}개</span><button class="sorttg" data-a="rSort" aria-label="정렬 바꾸기">${RSORT === 'new' ? '최신순' : '오래된순'} ⇅</button></div>
   <div id="rlist">${recordListHTML()}</div>
   <button class="btn pri fab round" data-a="closetNew" aria-label="내 옷장에 추가">+</button>`;
@@ -565,7 +568,7 @@ const st = (...a) => { stack = a.map(([v, p]) => ({ v, p: p || {} })); };
 const pidFirst = (PR.find(p => (brandById[p.b] || {}).n === '유니클로' && p.c === '상의') || PR[0]).id;
 const JUMPS = {
   pwChange: () => { ensureBody(); PW = { cur: '', n1: '', n2: '', err: '' }; st(['my'], ['pwChange']); },
-  privacy: () => { ensureBody(); PV = { ok: false, pw: '', err: '' }; st(['my'], ['privacy']); },
+  privacy: () => { ensureBody(); PV = { ok: true, pw: '', err: '' }; st(['my'], ['privacy']); },
   privacyOk: () => { ensureBody(); PV = { ok: true, pw: '', err: '' }; st(['my'], ['privacy']); },
   notifSet: () => { ensureBody(); st(['my'], ['notifSet']); },
   styles: () => { ensureBody(); PF = { ...S.profile, styles: [...S.profile.styles] }; st(['my'], ['profile'], ['styles']); },

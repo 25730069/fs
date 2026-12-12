@@ -161,8 +161,7 @@ V.brandDetail = p => {
     const rs = PR.filter(q => q.b === b.id).flatMap(q => revByProd[q.id] || []).sort((x, y) => (y.d || '').localeCompare(x.d || '')).slice(0, 30);
     body = rs.length ? rs.map(reviewCard).join('') : emptyHTML('아직 후기가 없어요');
   } else {
-    body = `<div style="padding:10px 16px 0"><div class="search"><input id="pq" class="inp" data-i="pq" value="${esc(DF.q)}" placeholder="이 브랜드 상품 검색" autocomplete="off">${ico('search')}</div></div>
-    <div style="padding-top:10px"><div class="chips scroll">${chipsHTML(['전체', ...BCATS.filter(c => PR.some(q => q.b === b.id && q.c === c))], DF.cat, 'dfCat')}</div></div>
+    body = `${fbar('pq', 'pq', '이 브랜드 상품 검색', DF.q, DF.cat !== '전체' ? 1 : 0, 'dfPrFilter')}
     <div class="row between" style="padding:8px 16px"><span class="sm mute" id="dfcnt">${dfProducts().length}개</span><span class="row" style="gap:8px">${sortSelect(DF.sort || defSort(), 'dfSort')}${viewTg()}</span></div>${sortHint(DF.sort || defSort())}
     <div id="pgrid">${pgridHTML(dfProducts(), 'dfClear')}</div>`;
   }
