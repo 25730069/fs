@@ -27,6 +27,7 @@
 
   // DB 데이터를 사이트 옷장 데이터 형식으로 변환
   function fromRow(row) {
+    const pr = { ...(row.parts || {}) }, chart = pr._chart || null; delete pr._chart;   // 사이즈표 치수는 parts 안에 같이 저장해요(컬럼 추가 없이)
     return {
       id: row.id,
       cat: row.category || '',
@@ -37,7 +38,8 @@
       color: row.color || '기타',
       size: row.size || '',
       overall: row.overall || '',
-      parts: row.parts || {},
+      parts: pr,
+      ...(chart ? { sizeChart: chart } : {}),
       memo: row.memo || '',
       pub: !!row.is_public,
       date: row.created_at
@@ -58,7 +60,9 @@
     );
 
     const prev = new Map((S.closet || []).map(c => [c.id, c]));   // 서버에 없는 사진·썸네일·특징은 기기에 있던 값을 이어 써요
-    S.closet = rows.map(row => { const it = fromRow(row), o = prev.get(it.id); if (o) ['photos', 'sizeChart'].forEach(k => { if (o[k] !== undefined) it[k] = o[k]; }); return it; });
+    const fromDb = rows.map(row => { const it = fromRow(row), o = prev.get(it.id); if (o) ['photos', 'sizeChart'].forEach(k => { if (o[k] !== undefined) it[k] = o[k]; }); return it; });
+    const dbIds = new Set(rows.map(r => r.id)), localOnly = (S.closet || []).filter(c => String(c.id).startsWith('C') && !dbIds.has(c.id));   // 피드백으로 옮겨진 옷처럼 서버에 아직 없는 옷은 지우지 않고 남겨요
+    S.closet = [...fromDb, ...localOnly];
 
     console.log('내 옷장 불러오기 성공:', S.closet.length);
 
@@ -78,7 +82,7 @@
       color: item.color || '기타',
       size: item.size || '',
       overall: item.overall || '',
-      parts: item.parts || {},
+      parts: item.sizeChart ? { ...(item.parts || {}), _chart: item.sizeChart } : (item.parts || {}),
       memo: item.memo || '',
       is_public: !!item.pub
     };

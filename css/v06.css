@@ -321,3 +321,39 @@ button,.btn{transition:background-color .2s ease}
 .rkseg button svg{width:17px;height:17px}
 .rkseg button.on{color:var(--ink);font-weight:800}
 @media (prefers-reduced-motion:reduce){.rkseg-i{transition:none}}
+
+/* 검색 아이콘을 입력칸 세로 가운데에 */
+.search svg{top:50%;transform:translateY(-50%)}
+/* 새 폴더 + : 폴더 앞면 가운데(줄 위쪽)에 */
+.fd-plus{left:50%;top:55%;width:24px;height:24px;margin:-12px 0 0 -12px;transform:none;display:grid;place-items:center}
+/* 기록 · 내 옷장 필터 드롭다운 */
+.rxrow{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 0;scrollbar-width:none}.rxrow::-webkit-scrollbar{display:none}
+.rxc,.rxs{flex:none;display:inline-flex;align-items:center;gap:4px;border:0;font:inherit;cursor:pointer;white-space:nowrap}
+.rxc{height:34px;padding:0 10px 0 13px;border-radius:999px;background:var(--ctl);color:var(--ink);font-size:13px;font-weight:600}
+.rxc.on{background:#111;color:#fff}
+.rxc svg,.rxs svg{transition:transform .18s}.rxc.open svg,.rxs.open svg{transform:rotate(180deg)}
+.rxs{background:none;color:var(--ink2);font-size:13px;font-weight:600;padding:6px 0 6px 8px}
+.rxpop{position:fixed;z-index:80;background:#fff;border-radius:16px;padding:6px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.15),0 0 0 1px rgba(0,0,0,.05);animation:rxin .14s ease-out}
+@keyframes rxin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.rxo{display:flex;align-items:center;gap:10px;width:100%;padding:11px 10px;border:0;background:none;border-radius:10px;font:inherit;font-size:14px;text-align:left;color:var(--ink);cursor:pointer}
+.rxo:active{background:var(--ctl)}.rxo.on .lb{font-weight:700}
+.rxo .rxk{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid #cfcfd4;display:grid;place-items:center;color:#fff}
+.rxo.on .rxk{background:#111;border-color:#111}
+.rxo .n{margin-left:auto;color:var(--mute);font-size:12px}
+.rxo .tk{margin-left:auto;display:grid}
+.rxo.clr{justify-content:center;color:var(--mute);font-size:13px;border-top:1px solid var(--line);border-radius:0 0 10px 10px;margin-top:4px}
+.rxe{padding:14px 10px;font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.rxpop{animation:none}}
+
+.rxc .rxn{min-width:18px;height:18px;border-radius:9px;background:#fff;color:#111;font-size:11px;line-height:18px;text-align:center;padding:0 4px}
+.rxc svg:first-child{transition:none;transform:none!important}
+.rxpop.wide{padding:14px 14px 0}
+.rxg+.rxg{margin-top:16px}
+.rxgt{font-size:12px;font-weight:600;color:var(--mute);margin-bottom:8px}
+.rxgc{display:flex;flex-wrap:wrap;gap:6px}
+.rxf{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 13px;border:0;border-radius:999px;background:var(--ctl);color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.rxf i{font-style:normal;font-size:11px;color:var(--mute)}
+.rxf.on{background:#111;color:#fff;font-weight:600}.rxf.on i{color:#bbb}
+.rxfoot{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;margin:16px -14px 0;padding:10px 14px 12px;background:#fff;border-top:1px solid var(--line)}
+.rxfoot .rxo.clr{width:auto;margin:0;border:0;padding:0 8px;height:44px}
+.rxdone{flex:1;height:44px;border:0;border-radius:14px;background:#111;color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}

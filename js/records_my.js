@@ -223,7 +223,7 @@ const recPhoto = c => {
 };
 const rstars = n => n ? `<span class="rt"><i>★</i> ${n}</span>` : '';
 const recInfo = x => x.t === 'a'
-  ? { id: x.r.id, act: 'openRecord', c: x.r, brand: x.r.brandName, name: x.r.productName || x.r.brandName, badge: '추천 ' + x.r.rec, kind: '분석', date: x.r.date, fb: x.r.fb, need: !x.r.fb }
+  ? { id: x.r.id, act: 'openRecord', c: x.r, brand: x.r.brandName, name: x.r.productName || x.r.brandName, badge: '추천 ' + (Object.keys(x.r.chart || {}).length === 1 ? 'FREE' : x.r.rec), kind: '분석', date: x.r.date, fb: x.r.fb, need: !x.r.fb }
   : { id: x.c.id, act: 'closetEdit', c: x.c, brand: x.c.brand || NO_INFO, name: x.c.name || '상품명 없음', badge: '착용 ' + x.c.size, kind: '내 옷장', date: x.c.date, fb: x.c, need: false };
 function recordCard(x, v) {
   const i = recInfo(x);

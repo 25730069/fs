@@ -212,14 +212,14 @@ const mUpdate = () => { const g = $('#mgo'); if (g) g.disabled = !mReady(); };
 ACT.mCat = t => { M.cat = t.dataset.v; M.catSet = true; M.productId = null; M.rows = {}; M.touched = false; reRender(); };
 ACT.mSimilar = () => { const A = CUR || {}; PL = newPL({ c: A.cat || M.cat, fo: !!S.body }); go('plist'); };
 /* 옷 사진(누끼): 찍거나 올리면 배경을 지워서 결과 화면의 이미지칸·상품 실측 카드에 써요 */
+const CAM_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 8h2.2l1.2-2.2a1 1 0 0 1 .87-.5h5.46a1 1 0 0 1 .87.5L16.3 8h3.2A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-8A1.5 1.5 0 0 1 4.5 8Z"/><circle cx="12" cy="13.2" r="3.7"/><circle cx="12" cy="13.2" r="1.3" fill="currentColor" stroke="none"/><path d="M17.7 10.8h.01" stroke-width="2.2"/></svg>';
 const cutFieldHTML = () => {
   const c = M.cutout, busy = M.cutBusy;
-  return `<div class="field"><label class="f">옷 사진 <span class="mute b sm">배경을 지워서 결과에 보여줘요</span></label>
-  <div class="cutf"><span class="cutf-th">${c ? `<img src="${c.src}" alt="옷 사진">` : ico('camera')}</span>
-    <span class="grow"><b class="sm" style="display:block">${busy ? '처리 중이에요' : c ? (c.cut ? '배경을 지웠어요' : '원본 사진으로 올렸어요') : '옷 사진을 올려 주세요'}</b><span id="mcut-st" class="xs mute" style="display:block;margin-top:2px">${busy ? esc(M.cutMsg) : c ? (c.cut ? '결과 화면에 이 사진이 들어가요' : '배경 제거에 실패했어요 · 다시 올려 보세요') : '평평한 곳에 펼쳐서 찍으면 더 잘 잘려요'}</span></span>
+  return `<div class="field"><label class="f">옷 사진</label>
+  <div class="cutf"><label class="cutf-l ${busy ? 'dis' : ''}" for="mcut"><span class="cutf-th">${c ? `<img src="${c.src}" alt="옷 사진">` : CAM_IC}${c ? '' : '<i class="cutf-pl">+</i>'}</span>
+    <span class="grow"><b class="sm" style="display:block">${busy ? '처리 중이에요' : c ? (c.cut ? '배경을 지웠어요' : '원본 사진으로 올렸어요') : '옷 사진을 올려 주세요'}</b><span id="mcut-st" class="xs mute" style="display:block;margin-top:2px">${busy ? esc(M.cutMsg) : c ? (c.cut ? '눌러서 다른 사진으로 바꿀 수 있어요' : '배경 제거에 실패했어요 · 눌러서 다시 올려 보세요') : '평평한 곳에 펼쳐서 찍으면 더 잘 잘려요'}</span></span></label>
     ${c && !busy ? `<button class="ib" data-a="mCutDel" aria-label="옷 사진 지우기">${ico('trash')}</button>` : ''}</div>
-  <div class="row" style="gap:8px;margin-top:8px"><label class="btn s flat grow ${busy ? 'dis' : ''}" for="mcam">촬영</label><label class="btn s flat grow ${busy ? 'dis' : ''}" for="mcut">사진 선택</label></div>
-  <input id="mcam" type="file" accept="image/*" capture="environment" hidden data-c="mCut" ${busy ? 'disabled' : ''}><input id="mcut" type="file" accept="image/*" hidden data-c="mCut" ${busy ? 'disabled' : ''}></div>`;
+  <input id="mcut" type="file" accept="image/*" hidden data-c="mCut" ${busy ? 'disabled' : ''}></div>`;
 };
 ACT.mCutDel = () => { M.cutout = null; reRender(); };
 CHG.mCut = async t => {

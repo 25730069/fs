@@ -696,7 +696,7 @@ function cmpHTML(cat, tvals, tlabel) {
 }
 ACT.cmpPick = t => { CMPID = t.dataset.v; reRender(); };
 const _vres = V.result;
-V.result = p => { const h = _vres(p); try { const A = getA(), tv = A.chart[A.sel]; if (!tv) return h; const i = h.lastIndexOf('<div class="dock"'); return i < 0 ? h : h.slice(0, i) + `<div style="padding:0 16px 90px">${cmpHTML(A.cat, tv, A.sel)}</div>` + h.slice(i); } catch (e) { return h; } };
+V.result = p => { const h = _vres(p); try { const A = getA(), ks = Object.keys(A.chart || {}), tv = A.chart[A.sel] || A.chart[ks[0]]; if (!tv) return h; const i = h.lastIndexOf('<div class="dock"'); return i < 0 ? h : h.slice(0, i) + `<div style="padding:0 16px 90px">${cmpHTML(A.cat, tv, ks.length === 1 ? 'FREE' : A.sel)}</div>` + h.slice(i); } catch (e) { return h; } };
 const _vprod = V.product;
 V.product = p => { const h = _vprod(p); try { const pr = prodById[p.id]; if (p.tab !== 'chart' || !pr.ch) return h; const o = S.body ? oc(pr) : null, sz = (o && o.best) || pr.sz[0]; return h.replace('<div class="mdwrap">', cmpHTML(pr.c, pr.ch[sz] || {}, sz) + '<div class="mdwrap" style="margin-top:20px">'); } catch (e) { return h; } };
 
@@ -718,7 +718,7 @@ recordItems = function (opt = {}) {
     .filter(x => !q || findIn(nameOfItem(x), q) || findIn(brandOfItem(x), q))
     .sort((a, b) => RSORT === 'new' ? b.d.localeCompare(a.d) : RSORT === 'old' ? a.d.localeCompare(b.d) : brandOfItem(a).localeCompare(brandOfItem(b), 'ko') || b.d.localeCompare(a.d));
 };
-const RSORT_L = { new: '최신순', old: '오래된순', brand: '브랜드순' };
+const RSORT_L = { new: '최신순', old: '오래된순', brand: '가나다순' };
 ACT.rSort = () => { RSORT = { new: 'old', old: 'brand', brand: 'new' }[RSORT]; reRender(); };
 recordListHTML = function () {
   const items = recordItems(), base = rxBase();

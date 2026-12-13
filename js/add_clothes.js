@@ -102,7 +102,7 @@ ACT.afLink = async () => {
 /* ---------- 착용 피드백: 옷 추가와 같은 폼을 써요 ---------- */
 function fbHead() {
   const A = S.records.find(r => r.id === FM.fbRid) || {}, ph = S.photos.find(x => x.id === A.chartPhotoId);
-  return `<div class="af-sec af-fbh"><div class="row" style="gap:10px;align-items:center"><div class="grow" style="min-width:0"><b class="ellip" style="display:block">${esc(FM.name || FM.brand || '분석한 옷')}</b><span class="xs mute">${esc(FM.brand || '')}${FM.brand ? ' · ' : ''}추천 ${esc(A.rec || '')} · ${esc(A.date || '')}</span></div>
+  return `<div class="af-sec af-fbh"><div class="row" style="gap:10px;align-items:center"><div class="grow" style="min-width:0"><b class="ellip" style="display:block">${esc(FM.name || FM.brand || '분석한 옷')}</b><span class="xs mute">${esc(FM.brand || '')}${FM.brand ? ' · ' : ''}추천 ${Object.keys(A.chart || {}).length === 1 ? 'FREE' : esc(A.rec || '')} · ${esc(A.date || '')}</span></div>
     ${ph ? `<img class="af-th" src="${ph.src}" alt="올린 사이즈표">` : ''}</div>
     ${A.link ? `<a class="af-lk" href="${esc(A.link)}" target="_blank" rel="noopener noreferrer">상품 링크 열기</a>` : ''}</div>`;
 }
@@ -118,10 +118,10 @@ window.applyLink = (r, url) => {
 ACT.fbOpen = t => {
   const A = S.records.find(r => r.id === t.dataset.v); if (!A) return;
   const f = A.fb || {}, back = { 작음: '작아요', 정핏: '맞아요', 여유: '커요' };
-  const sizes = (A.linkSizes && A.linkSizes.length) ? A.linkSizes : Object.keys(A.chart || {});
+  const only = Object.keys(A.chart || {}).length === 1, sizes = only ? ['FREE'] : (A.linkSizes && A.linkSizes.length) ? A.linkSizes : Object.keys(A.chart || {});   // 사이즈가 하나뿐이면 프리 사이즈로 보여요
   FB = { ...newFB(A.cat), rating: f.rating || 0, kw: [...(f.kw || [])] };   // 별점·키워드는 예전 기록을 그대로 보존해요
-  FM = { ...newFM(), fbRid: A.id, cat: A.cat, brand: A.brandName && A.brandName !== '브랜드 미입력' ? A.brandName : '', name: A.productName || '', size: f.size || (A.free ? (sizes.find(x => /^free$|프리/i.test(x)) || 'FREE') : (A.rec || '')),
-    color: f.color || '', fit: back[f.overall] || '맞아요', parts: { ...(f.parts || {}) }, photos: (f.photos || []).map(x => ({ ...x })), memo: f.memo || '', link: A.link || '', linkSizes: sizes, sizeTab: sizes.length ? '분석한 사이즈' : null };
+  FM = { ...newFM(), fbRid: A.id, cat: A.cat, brand: A.brandName && A.brandName !== '브랜드 미입력' ? A.brandName : '', name: A.productName || '', size: f.size || (only || A.free ? (sizes.find(x => /^free$|프리/i.test(x)) || 'FREE') : (A.rec || '')),
+    color: f.color || '', fit: back[f.overall] || '맞아요', parts: { ...(f.parts || {}) }, photos: (f.photos || []).map(x => ({ ...x })), memo: f.memo || '', link: A.link || '', linkChart: only ? { FREE: A.chart[Object.keys(A.chart)[0]] } : (A.chart || null), linkSizes: sizes, sizeTab: sizes.length ? '분석한 사이즈' : null };
   FMS.set(FM, JSON.stringify(FM)); go('feedback', { rid: A.id });
 };
 V.feedback = p => { if (!FM || FM.fbRid !== p.rid) ACT.fbOpen({ dataset: { v: p.rid } }); FB.color = FM.color; FB.photos = FM.photos; FB.memoEdited = !!FM.memo; return addForm({}); };

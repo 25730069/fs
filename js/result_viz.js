@@ -78,9 +78,10 @@ const vzChartTable = (A, sel) => {
   return `<h2 class="rs-t">사이즈표</h2><div class="vz-tw"><table class="cmpt vzt"><thead><tr><th>(cm)</th>${parts.map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${sizes.map(s => `<tr class="${s === sel ? 'vz-on' : ''}"><td><b>${sizes.length === 1 ? 'FREE' : s}</b></td>${parts.map(k => `<td>${A.chart[s][k] ?? '-'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 };
 /* 옷장 옷의 치수: 직접 담긴 값 → 분석 기록 → 등록 상품 순서 */
+const vzOnly = A => { const k = Object.keys((A && A.chart) || {}); return k.length === 1 ? A.chart[k[0]] : null; };   // 사이즈가 하나뿐인(프리) 표
 const vzClosetChart = c => {
   if (c.sizeChart) return c.sizeChart;
-  const rec = c.fromRecord && S.records.find(r => r.id === c.fromRecord); if (rec && rec.chart && rec.chart[c.size]) return rec.chart[c.size];
+  const rec = c.fromRecord && S.records.find(r => r.id === c.fromRecord); if (rec && rec.chart && (rec.chart[c.size] || vzOnly(rec))) return rec.chart[c.size] || vzOnly(rec);
   const p = c.productId && prodById[c.productId]; return p && p.ch && p.ch[c.size] ? p.ch[c.size] : null;
 };
 function cmpHTML(cat, tvals, tlabel) {
@@ -100,7 +101,7 @@ function cmpHTML(cat, tvals, tlabel) {
 }
 ACT.vzCloset = () => tab('records');
 /* 옷장에 담을 때 입은 사이즈의 치수도 같이 저장 */
-{ const _mc = window.moveToCloset || moveToCloset; moveToCloset = function (A) { _mc(A); try { const c = S.closet.find(x => x.fromRecord === A.id), z = A.fb && A.fb.size; if (c && A.chart && A.chart[z]) c.sizeChart = { ...A.chart[z] }; } catch (e) {} }; }
+{ const _mc = window.moveToCloset || moveToCloset; moveToCloset = function (A) { _mc(A); try { const c = S.closet.find(x => x.fromRecord === A.id), z = A.fb && A.fb.size; const ch = A.chart && (A.chart[z] || vzOnly(A)); if (c && ch) c.sizeChart = { ...ch }; } catch (e) {} }; }
 
 const vzIc = {
   pen: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.100 2.100 0 0 0-3-3L5 17v3Z M14 7l3 3"/></svg>',
