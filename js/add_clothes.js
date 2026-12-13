@@ -4,7 +4,8 @@
 
 const SIZE_GROUPS = {
   '알파벳': ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'],
-  '숫자': ['85', '90', '95', '100', '105', '110', '115', '120'],
+  '55·66': ['44', '55', '66', '77', '88', '99'],
+  '95·100': ['85', '90', '95', '100', '105', '110', '115', '120'],
   '허리': ['24', '25', '26', '27', '28', '29', '30', '31', '32', '33', '34', '36'],
   '프리': ['FREE']
 };
@@ -60,7 +61,7 @@ function addForm(p) {
    <div class="field" style="margin-bottom:0"><label class="f" for="fm-m">메모 <span class="mute xs b">(선택)</span></label><textarea id="fm-m" class="inp ta6" rows="3" maxlength="300" data-i="fm" data-k="memo" placeholder="입어본 느낌을 자유롭게 적어 주세요">${esc(FM.memo)}</textarea><div class="xs mute" style="text-align:right;margin-top:4px"><span id="fm-mc">${FM.memo.length}</span>/300</div></div></div>
   ${phBox(FM.photos || (FM.photos = []))}
   ${mp && !fb ? `<div class="opts"><div class="opt"><span>후기로 공개<small>${S.body ? S.body.h + ' · ' + S.body.w + '와 함께 보여요' : ''}</small></span>${swHTML(FM.pub, 'fmPub')}</div></div>` : ''}
-  ${FM.id && !fb ? `<div class="pad"><button class="link" data-a="cDel" data-v="${FM.id}">이 옷 삭제</button></div>` : ''}</div><div style="height:100px"></div><div class="dock"><button class="btn pri full" data-a="${fb ? 'fbSave2' : 'fmSave'}">저장</button></div>`;
+  ${FM.id && !fb ? `<div class="pad"><button class="ib" style="width:44px;height:44px;margin:0 auto;display:grid;place-items:center" data-a="cDel" data-v="${FM.id}" aria-label="이 옷 삭제"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></svg></button></div>` : ''}</div><div style="height:100px"></div><div class="dock"><button class="btn pri full" data-a="${fb ? 'fbSave2' : 'fmSave'}">저장</button></div>`;
 }
 
 /* 이전 단계형 화면 대신 항상 통합 화면으로 들어가요 */
@@ -117,7 +118,7 @@ ACT.fbOpen = t => {
   const f = A.fb || {}, back = { 작음: '작아요', 정핏: '맞아요', 여유: '커요' };
   const sizes = (A.linkSizes && A.linkSizes.length) ? A.linkSizes : Object.keys(A.chart || {});
   FB = { ...newFB(A.cat), rating: f.rating || 0, kw: [...(f.kw || [])] };   // 별점·키워드는 예전 기록을 그대로 보존해요
-  FM = { ...newFM(), fbRid: A.id, cat: A.cat, brand: A.brandName && A.brandName !== '브랜드 미입력' ? A.brandName : '', name: A.productName || '', size: f.size || A.rec || '',
+  FM = { ...newFM(), fbRid: A.id, cat: A.cat, brand: A.brandName && A.brandName !== '브랜드 미입력' ? A.brandName : '', name: A.productName || '', size: f.size || (A.free ? (sizes.find(x => /^free$|프리/i.test(x)) || 'FREE') : (A.rec || '')),
     color: f.color || '', fit: back[f.overall] || '맞아요', parts: { ...(f.parts || {}) }, photos: (f.photos || []).map(x => ({ ...x })), memo: f.memo || '', link: A.link || '', linkSizes: sizes, sizeTab: sizes.length ? '분석한 사이즈' : null };
   FMS.set(FM, JSON.stringify(FM)); go('feedback', { rid: A.id });
 };

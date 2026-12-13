@@ -186,18 +186,19 @@ V.measure = () => {
   return `${topbar('사이즈 측정', { act: 'mBack' })}${stepper(2)}
   <div class="pad" style="padding-bottom:8px">
   <div class="card fill row between" style="padding:11px 14px"><span class="sm"><b>내 신체</b> ${S.body ? `${S.body.h}cm · ${S.body.w}kg · ${esc(S.body.pref)}` : '미입력'}</span><button class="link" data-a="mStep" data-v="1">수정</button></div>
+  <div class="field mt16"><label class="f" for="mlink">상품 링크 <span class="mute b sm">붙여넣으면 브랜드·상품명을 자동으로 채워요</span></label><div class="row" style="gap:8px"><input id="mlink" class="inp grow" inputmode="url" data-i="mM" data-k="link" value="${esc(M.link)}" placeholder="https://…  붙여넣기"><button class="btn s flat" data-a="mLinkGo" ${M.linkBusy ? 'disabled' : ''} style="flex:none">${M.linkBusy ? '읽는 중' : '불러오기'}</button></div><div id="mlink-st" class="xs mute" style="margin-top:6px" role="status">${linkStatusHTML()}</div></div>
   <div class="field mt16"><label class="f">옷 종류</label><div class="chips">${chipsHTML(CATS, M.catSet || M.productId ? M.cat : '', 'mCat')}</div>${M.catSet || M.productId || linkOk() ? '' : '<p class="xs" style="margin:6px 0 0;color:var(--bad,#d33)">옷 종류를 골라 주세요 · 표 읽기에 꼭 필요해요</p>'}</div>
   <div class="field" style="position:relative"><label class="f" for="ta">브랜드</label>
     <div class="search"><input id="ta" class="inp" autocomplete="off" placeholder="${M.brandManual ? '브랜드명을 직접 입력 (모르면 비워두세요)' : '브랜드 검색 · 눌러서 목록 보기 (예: ㅇㄴㅋㄹ)'}" data-i="ta" value="${esc(M.brandText)}" onfocus="taShow()">${ico('search')}</div>
     <div id="ta-list" hidden></div>
     ${M.brandManual ? '<button class="link" data-a="taBackList" style="margin-top:8px;text-decoration:none">‹ 목록에서 고르기</button>' : ''}
     </div>
+  ${M.productId ? '' : `<div class="field"><label class="f" for="mname">상품명 <span class="mute b sm">링크를 읽으면 자동으로 채워져요</span></label><input id="mname" class="inp" autocomplete="off" data-i="mName" value="${esc(M.name)}" placeholder="상품명"></div>`}
   ${prods.length ? `<div class="field"><label class="f" for="msel">등록된 상품 불러오기 <span class="mute b sm">선택</span></label><select id="msel" class="inp" data-c="mProd"><option value="">다른 사이트의 상품이에요 (사이즈표 사진을 올릴게요)</option>${prods.map(p => `<option value="${p.id}" ${M.productId === p.id ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select></div>` : ''}
   ${M.productId && prod ? `<div class="card fill row" style="padding:10px 12px;gap:10px;margin-bottom:16px"><span class="ph" style="width:40px;height:48px;flex:none"><span>이미지</span>${pimg(prod.id)}</span><span class="grow sm"><b>${esc(prod.n)}</b><br><span class="mute">${won(prod.pr)}</span></span></div>` : `
   <div class="field"><div class="row between" style="margin-bottom:5px"><label class="f" style="margin:0">사이즈표 사진 <button class="info" data-a="photoInfo" aria-label="어떤 사진을 올리면 되나요?">i</button></label><span class="pill tight">필수</span></div>
     <label class="upload" for="mphoto" style="cursor:pointer">${M.photo ? `<img src="${M.photo}" alt="첨부한 사이즈표">` : `<span>${ico('plus', 'ico')}<br><b>사이즈표 사진 올리기</b><br><span class="xs mute">표 전체와 사이즈 이름이 보이게 캡처해 주세요</span></span>`}</label>
     <input id="mphoto" type="file" accept="image/*" hidden data-c="mPhoto">${M.photo ? `<button class="link mt8" data-a="mPhotoDel">사진 지우기</button>` : ''}</div>
-  <div class="field"><label class="f" for="mlink">상품 링크 <span class="mute b sm">선택 · 브랜드와 상품명을 자동으로 채워요</span></label><div class="row" style="gap:8px"><input id="mlink" class="inp grow" inputmode="url" data-i="mM" data-k="link" value="${esc(M.link)}" placeholder="https://…  붙여넣기"><button class="btn s flat" data-a="mLinkGo" ${M.linkBusy ? 'disabled' : ''} style="flex:none">${M.linkBusy ? '읽는 중' : '불러오기'}</button></div><div id="mlink-st" class="xs mute" style="margin-top:6px" role="status">${linkStatusHTML()}</div></div>
   <p class="xs mute" style="margin:4px 0 0">읽은 치수는 결과 화면에서 확인하고 고칠 수 있어요.</p>
   `}</div>
   <div class="dock"><button id="mgo" class="btn pri full" data-a="mGo" ${mReady() ? '' : 'disabled'}>사이즈 분석하기</button></div>`;
@@ -236,6 +237,7 @@ function linkStatusHTML() {
 function applyLink(r, url) {
   M.linkInfo = { status: r.status, name: r.name, brand: r.brand, url }; M.linkChart = r.status === 'ok' ? r.chart : null;
   if (r.name && !M.name.trim()) M.name = r.name.slice(0, 60);
+  if (!r.brand && r.name && typeof guessBrand === 'function') r = { ...r, brand: guessBrand(r.name) };
   if (r.brand && !M.brandId && !M.brandText.trim()) { M.brandFree = false; const b = BR.find(x => x.n === r.brand || (x.en && x.en.toLowerCase() === r.brand.toLowerCase())); if (b) { M.brandId = b.id; M.brandText = b.n; } else { M.brandText = r.brand; } }
 }
 ACT.mLinkGo = async () => {

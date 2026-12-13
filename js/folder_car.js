@@ -13,8 +13,9 @@ const mfCardHTML = f => {
 };
 const fcNewHTML = () => `<button class="u339-cd new" data-a="folderNew"><span class="u339-th">${ico('plus', 'ico')}</span><span class="u339-mt"><b>새 폴더</b><span><span>옷을 모아 보세요</span></span></span></button>`;
 /* 캐러셀 틀: 제목 + 화살표 · 끌어 넘기는 줄 · 진행 막대 */
-const fcar = (title, cards, link) => `<div class="u339"><div class="u339-hd"><b>${title}</b>${link ? `<button type="button" class="u339-ln" data-a="${link[0]}">${link[1]}</button>` : ''}<button type="button" class="u339-pv" aria-label="이전 카드"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2.5L4.5 7 9 11.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="u339-nx" aria-label="다음 카드"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2.5L9.5 7 5 11.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-  <div class="u339-tr" tabindex="0" aria-label="폴더 목록, 옆으로 끌어 넘기기"><div class="u339-rw">${cards}</div></div><div class="u339-pg" aria-hidden="true"><i></i></div></div>`;
+const fcar = (title, cards, link) => `<div class="u339"><div class="u339-hd"><b>${title}</b>${link ? `<button type="button" class="u339-ln" data-a="${link[0]}">${link[1]}</button>` : ''}</div>
+  <div class="u339-st"><div class="u339-tr" tabindex="0" aria-label="폴더 목록, 옆으로 끌어 넘기기"><div class="u339-rw">${cards}</div></div>
+  <button type="button" class="u339-b u339-pv" aria-label="이전 카드"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="u339-b u339-nx" aria-label="다음 카드"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="u339-pg" aria-hidden="true"><i></i></div></div>`;
 
 (function () {
   function init(root) {
@@ -26,9 +27,9 @@ const fcar = (title, cards, link) => `<div class="u339"><div class="u339-hd"><b>
     const maxX = () => { const l = rw.lastElementChild; return l ? Math.max(0, l.offsetLeft + l.offsetWidth + parseFloat(getComputedStyle(rw).paddingLeft) - tr.clientWidth) : 0; };
     function paint() {
       const mx = maxX(); rw.style.transform = 'translateX(' + (-x).toFixed(1) + 'px)';
-      pg.hidden = pv.hidden = nx.hidden = mx <= 1;
+      pg.hidden = mx <= 1;
       if (mx > 1) { const r = tr.clientWidth / (mx + tr.clientWidth), p = Math.max(0, Math.min(1, x / mx)); bar.style.width = (r * 100) + '%'; bar.style.transform = 'translateX(' + (p * (1 / r - 1) * 100) + '%)'; }
-      pv.disabled = x <= 1; nx.disabled = x >= mx - 1;
+      pv.hidden = mx <= 1 || x <= 1; nx.hidden = mx <= 1 || x >= mx - 1;
     }
     function glide(to) {   // x를 목표 위치로 부드럽게 옮겨요
       to = Math.max(0, Math.min(maxX(), to)); cancelAnimationFrame(tw);
