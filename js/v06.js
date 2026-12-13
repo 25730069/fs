@@ -1085,7 +1085,7 @@ ACT.fmSave = () => {
   return _fmSave();
 };
 document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('bad6')) e.target.classList.remove('bad6'); });
-const _like = ACT.like; ACT.like = t => { const k = t.dataset.k, id = t.dataset.v, was = (S.likes[k] || []).includes(id); const r = _like(t); if (!was) setTimeout(() => { const b = [...document.querySelectorAll('[data-a=like]')].find(x => x.dataset.k === k && x.dataset.v === id); if (b) b.classList.add('pop'); }, 0); return r; };
+const _like = ACT.like; ACT.like = t => { const k = t.dataset.k, id = t.dataset.v, was = (S.likes[k] || []).includes(id); const r = _like(t); if (!was) setTimeout(() => { const b = [...document.querySelectorAll('[data-a=like]')].find(x => x.dataset.k === k && x.dataset.v === id); }, 0); return r; };
 enter();
 
 

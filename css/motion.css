@@ -22,8 +22,8 @@
   @keyframes mo-rp{to{scale:1;opacity:0}}
   /* 4. 하트 터짐 */
   .mo-burst{position:fixed;width:0;height:0;pointer-events:none;z-index:200}
-  .mo-burst i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--c-red,#d0544c);animation:mo-dot .6s var(--ease-out) forwards}
-  .mo-burst i:nth-child(3n){background:var(--c-gold,#c9a04a);width:5px;height:5px}
+  .mo-burst i{position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;background:var(--c-red,#d0544c);animation:mo-dot .6s var(--ease-out) forwards}
+  .mo-burst i:nth-child(2n){background:#eba5a0;width:4px;height:4px}.mo-burst i:nth-child(3n){background:#f3c9c5;width:3px;height:3px}
   @keyframes mo-dot{0%{translate:0 0;scale:1;opacity:1}100%{translate:var(--dx) var(--dy);scale:.2;opacity:0}}
   /* 5. 순서대로 등장(화면이 열릴 때) + 스크롤로 들어올 때 */
   .mo-i{opacity:0;translate:0 18px}
@@ -53,3 +53,11 @@
   .scan .an-gl{animation:mo-gl 1.6s ease-in-out infinite}
   .scan .an-gl.g2{animation-delay:.22s}.scan .an-gl.g3{animation-delay:.44s}.scan .an-gl.g4{animation-delay:.66s}
 }
+
+/* 찜 하트: 채워지면서 톡 튀어요 / 상단 찜·알림 버튼은 움찔만 */
+@keyframes mo-heart{0%{scale:.55}45%{scale:1.32}70%{scale:.94}100%{scale:1}}
+.mo-lk svg{animation:mo-heart .5s var(--ease-out,ease-out);transform-origin:50% 55%}
+@keyframes mo-twitch{0%{scale:1}40%{scale:.88}100%{scale:1}}
+.mo-twitch{animation:mo-twitch .26s ease-out}
+/* 알림 종: 켜진 상태는 옐로우 */
+#ab-notif.on svg{fill:var(--c-gold,#c9a04a);stroke:var(--c-gold,#c9a04a)}
