@@ -3,6 +3,53 @@
 내 키·몸무게와 옷의 실측 사이즈표를 비교해 **어떤 사이즈가 맞을지 추천**하는 의류 사이즈 추천 서비스의 웹 프로토타입입니다.
 후기에 쓰인 체형·구매 사이즈·체감(작은 편/정사이즈/큰 편)을 모아, 나와 비슷한 체형의 후기를 근거로 보여줍니다.
 
+## 데이터 출처·연결 방식·실제/더미 상세
+
+> 이 절은 위 구분표를 데이터셋별로 풀어 쓴 것입니다. **브랜드의 이름·사이트 주소를 뺀 모든 데이터는 더미이며, 화면에는 이 사실을 표시하지 않았습니다.** 그래서 이 README가 유일한 안내입니다.
+
+### 1. 데이터셋별 출처·건수·가공
+기준일(수집·생성일)은 브랜드·상품 파일의 `meta.collected_at` = **2026-11-16**입니다. 후기 파일은 `meta`에 `collected_at`이 없고, 같은 날(2026-11-16)에 생성했으며 작성일은 2025-06-01~2026-11-15입니다.
+
+| 데이터 | 제공 기관·자료명 | 원본 URL | 이용 조건 | 건수 | 파일 | 사용 필드 | 가공 과정 |
+|---|---|---|---|---|---|---|---|
+| 브랜드 | 각 브랜드 공식 표기와 공식 사이트(무신사 랭킹 등에 자주 나오는 브랜드를 팀이 선정) | 브랜드별 `site_url`(`meta.source_url`과 동일, 예: https://www.musinsa.com/brand/musinsastandard) | 사이트의 내용은 가져오지 않고 이름과 주소(링크)만 사용. 크롤링 없음 | 64 (팀이 사전 정리한 18 `official_site` + 직접 정리한 46 `manual`) | `data/brands.json` | brand_id, name_kr, name_en, site_url, genders, categories, styles, size_tendency, price_tier, meta | 이름·주소는 사람이 입력. 나머지 5개 필드는 팀이 임의 지정(더미) |
+| 상품 | 없음(스크립트 생성, 이름 앞 "(가상)") | 없음(`source_url: null`) | 해당 없음(실제 판매 상품이 아님) | 725 (상의 238·하의 215·아우터 198·원피스 74) | `data/products.json` | product_id, brand_id, name, category, sub_category, gender, fit_type, sleeve_type, stretch, price, colors, sizes, size_chart, release_date, meta | `gen_data.py`가 seed 고정으로 생성. 사이즈가 커질수록 치수가 커지는 규칙 적용 |
+| 후기 | 없음(스크립트 생성) | 없음 | 해당 없음(실제 구매자 후기가 아님) | 4,718 (작성자 1,512명, 작성일 2025-06-01~2026-11-15) | `data/reviews.json` | review_id, product_id, reviewer_id·nick·handle, review_date, rating, height_cm, weight_kg, fit_preference, purchased_size, size_opinion, length_opinion, fit_details, keywords, review_text, data_type, meta | 상품 사이즈표와 키·몸무게를 근거로 규칙 생성. 전 행 `data_type: "dummy"` |
+| 테스트용 상품 | 없음(9주차 테스트용) | 없음 | 해당 없음 | 별도 파일(`[테스트]` 접두어) | `data/test_cases.json` | 상품과 같은 필드 | 사이즈표 없음·매우 긴 이름·0건 필터 조합. 앱 기본 화면에서는 읽지 않음 |
+
+### 2. 더미 데이터의 생성 방법·목적·미검증 범위
+- **생성 방법**: Python 스크립트 `gen_data.py`(seed 고정, 저장소 밖에서 보관)가 브랜드별로 상품을 만들고, 상품 사이즈표와 키·몸무게로 후기를 만듭니다. 사람이 직접 쓴 값은 브랜드 이름·주소와 브랜드의 스타일·사이즈 경향·가격대 지정입니다.
+- **목적**: 실제 상품·후기를 수집하지 않고도 검색·필터·정렬·핏 판정이 동작하는지 확인하기 위한 수업 실습용 데이터입니다.
+- **미검증 범위**: 실제 상품 정보의 정확성·최신성, 후기의 실제성, 브랜드별 사이즈 경향, 핏 판정 기준값(TARGET/TOL), 사이즈표 사진 읽기 정확도, 실제 사용자 수요. 이 중 어느 것도 검증하지 않았습니다.
+- **구분해서 말할 수 있는 것**: "더미 데이터로 기능이 끝까지 동작한다"는 확인했고, "실제 정보가 정확하다·사용자가 원한다"는 확인하지 않았습니다.
+
+### 3. 저장 JSON 읽기와 실행 중 외부 요청의 구분
+브랜드·상품·후기에는 **외부 데이터 API를 연동하지 않았습니다**(`meta.api: false`). 과거에 API로 받아 저장한 JSON도 없습니다.
+
+| 구분 | 대상 | 코드 | 실패하면 |
+|---|---|---|---|
+| 저장 데이터 읽기 | 브랜드·상품·후기. 먼저 Supabase 표(`brands`·`products`·`reviews`)를 읽고, 6초 안에 못 받으면 `data/*.json`을 `fetch`(`file://`이면 `data/bundle.js`) | `js/data.js` `fetchRaw()` | 콘솔에 `[데이터] Supabase 대신 JSON 파일로 불러와요`를 남기고 JSON으로 계속. 이때 정보 기준일은 2026-11-16 |
+| 외부 API | 사이즈표 사진·상품 링크 읽기: 브라우저 → Cloudflare Worker → Gemini(실패 시 Claude) | `js/api.js`, `tools/worker.js` | 한도 초과·오프라인·시간 초과·읽기 실패 이유를 안내하고 사이즈별 실측을 직접 입력해 분석을 끝낼 수 있음 |
+| 클라우드 DB | 로그인·옷장·폴더·분석 기록·커뮤니티(Supabase). 표·접근 규칙은 `tools/supabase.sql`, `tools/community.sql` | `js/closet-db.js` 등 | 실패한 화면에서만 유지 |
+| 외부 모델 파일 | 누끼 모델(`staticimgly.com`, 처음 한 번) | `js/cutout.js` | 원본 사진 그대로 사용 |
+| 브라우저 저장 | 키·몸무게·찜·최근 본·필터(`fitsense-` 접두어) | `js/store.js` | 외부 요청 없음 |
+
+### 4. 실제·직접 조사·더미·파생·미확인의 범위
+| 분류 | 범위 | 건수 기준 |
+|---|---|---|
+| 실제 | 브랜드 `name_kr`·`name_en`·`site_url` | 64행 전부 |
+| 직접 조사 | 브랜드 선정과 사이트 주소 정리 | 64 (`official_site` 18, `manual` 46) |
+| 더미(팀 지정) | 브랜드 `styles`·`size_tendency`·`price_tier`·`genders`·`categories` | 64행 × 5필드 |
+| 더미(스크립트 생성) | 상품의 모든 필드, 후기의 모든 필드 | 725, 4,718 전부 |
+| 더미(앱 생성) | 커뮤니티의 다른 사람 글, 예시 답글(후기마다 0~3개) | `js/community.js`, `js/browse.js`가 생성 |
+| 파생값 | 부위별 cm 차이, 맞음·주의·안 맞아요 판정, 추천 사이즈, 결과 요약 문구(AI가 아닌 규칙 기반) | 실행 중 계산 |
+| 미확인 | 브랜드 사이트 주소의 접속 여부(`site_verified: false`, 64개 전부 미확인), 사이즈표 읽기 정확도 | - |
+| 혼합 | 브랜드(실제 이름·주소 + 더미 조건). 건수 기준은 64행 | - |
+
+### 5. 한계
+- 화면에는 상품·후기가 더미라는 표시가 없습니다. 이 README가 안내를 대신합니다.
+- 사용자 테스트(아래 "사용자 테스트 기록")는 실시한 기록이 없으며, 자동 화면 테스트는 사용자 검증이 아닙니다.
+
 ## 변경 이력
 
 ### 0.8 · 2026-12-09 주 · 커뮤니티 · API 연동 확인
@@ -16,7 +63,7 @@
 **② AI 사이즈표 읽기 오류 수정**
 - 원인: Workers AI(Llama 3.2 11B)가 사진을 읽지 않고 **프롬프트 예시 숫자(M·가슴 52·총장 66)를 그대로 베껴** 답했고, 답이 왔다고 판단해 Gemini는 시도하지 않았어요. 앱은 S·M·L만 읽어도 XS·XL을 추정해 채웠어요.
 - Worker: 순서를 Gemini → Claude로 바꾸고 Llama는 기본 꺼짐(`USE_WORKERS_AI=on`일 때만). 예시 숫자 제거, 예시를 베낀 답은 버림, 부위 이름 정규화, 응답에 `provider`·`tried` 포함. Gemini `User location is not supported` 오류를 감지하면 바로 다음 AI로 넘어가고, `GEMINI_BASE` 옵션과 `tools/wrangler.toml.example`(Placement 지역 고정)을 추가했어요. Worker 자체 버전은 `0.5.5`(`tools/worker.js`의 `WORKER_VER`)이고 앱 버전과 따로 셉니다.
-- 앱: AI가 읽은 사이즈만 사용(없는 사이즈 추정 안 함), 세로로 긴 캡처는 폭 기준으로 줄여 글자 보존, 실패 시 원인(모델·상태 코드)을 안내 시트에 표시. 브랜드·상품·후기를 Supabase에서 못 불러오면(10초 초과·오류) `data/*.json`으로 이어서 불러와요.
+- 앱: AI가 읽은 사이즈만 사용(없는 사이즈 추정 안 함), 세로로 긴 캡처는 폭 기준으로 줄여 글자 보존, 실패 시 원인(모델·상태 코드)을 안내 시트에 표시. 브랜드·상품·후기를 Supabase에서 못 불러오면(6초 초과·오류) `data/*.json`으로 이어서 불러와요.
 
 **③ 흑백 테마 · 디자인 시스템**
 - 전체 색을 흰색/검정 + 회색 단계로 통일하고 영역 구분은 선 대신 그림자(`--sh-1/2/3`)로 했어요. 카드·위젯은 사방으로 고르게 퍼지는 좁은 그림자, 카드 안 버튼·입력·칩은 옅은 회색 면(`--ctl`)을 씁니다. (`css/theme.css`, `css/style.css :root`)
@@ -437,53 +484,6 @@ size_chart 부위: 상의·아우터 `어깨 가슴 소매 총장` / 하의 `허
 - 모든 데이터 항목은 `meta`(source, real, dummy, api)를 가지며, 이 표와 일치합니다. **화면에는 실제/더미 표시를 두지 않았고** 이 README가 그 안내를 대신합니다(커뮤니티의 다른 사람 글만 카드에 "더미"가 보임).
 - 웹 크롤링·후기/지도/사진 수집은 하지 않았습니다.
 
-## 데이터 출처·연결 방식·실제/더미 상세 (발표 제출용)
-
-> 이 절은 위 구분표를 데이터셋별로 풀어 쓴 것입니다. **브랜드의 이름·사이트 주소를 뺀 모든 데이터는 더미이며, 화면에는 이 사실을 표시하지 않았습니다.** 그래서 이 README가 유일한 안내입니다.
-
-### 1. 데이터셋별 출처·건수·가공
-기준일(수집·생성일)은 세 파일 모두 `meta.collected_at` = **2026-11-16**입니다.
-
-| 데이터 | 제공 기관·자료명 | 원본 URL | 이용 조건 | 건수 | 파일 | 사용 필드 | 가공 과정 |
-|---|---|---|---|---|---|---|---|
-| 브랜드 | 각 브랜드 공식 표기와 공식 사이트(무신사 랭킹 등에 자주 나오는 브랜드를 팀이 선정) | 브랜드별 `site_url`(`meta.source_url`과 동일, 예: https://www.musinsa.com/brand/musinsastandard) | 사이트의 내용은 가져오지 않고 이름과 주소(링크)만 사용. 크롤링 없음 | 64 (팀이 사전 정리한 18 `official_site` + 직접 정리한 46 `manual`) | `data/brands.json` | brand_id, name_kr, name_en, site_url, genders, categories, styles, size_tendency, price_tier, meta | 이름·주소는 사람이 입력. 나머지 5개 필드는 팀이 임의 지정(더미) |
-| 상품 | 없음(스크립트 생성, 이름 앞 "(가상)") | 없음(`source_url: null`) | 해당 없음(실제 판매 상품이 아님) | 725 (상의 238·하의 215·아우터 198·원피스 74) | `data/products.json` | product_id, brand_id, name, category, sub_category, gender, fit_type, sleeve_type, stretch, price, colors, sizes, size_chart, release_date, meta | `gen_data.py`가 seed 고정으로 생성. 사이즈가 커질수록 치수가 커지는 규칙 적용 |
-| 후기 | 없음(스크립트 생성) | 없음 | 해당 없음(실제 구매자 후기가 아님) | 4,718 (작성자 1,512명, 작성일 2025-06-01~2026-11-15) | `data/reviews.json` | review_id, product_id, reviewer_id·nick·handle, review_date, rating, height_cm, weight_kg, fit_preference, purchased_size, size_opinion, length_opinion, fit_details, keywords, review_text, data_type, meta | 상품 사이즈표와 키·몸무게를 근거로 규칙 생성. 전 행 `data_type: "dummy"` |
-| 테스트용 상품 | 없음(9주차 테스트용) | 없음 | 해당 없음 | 별도 파일(`[테스트]` 접두어) | `data/test_cases.json` | 상품과 같은 필드 | 사이즈표 없음·매우 긴 이름·0건 필터 조합. 앱 기본 화면에서는 읽지 않음 |
-
-### 2. 더미 데이터의 생성 방법·목적·미검증 범위
-- **생성 방법**: Python 스크립트 `gen_data.py`(seed 고정, 저장소 밖에서 보관)가 브랜드별로 상품을 만들고, 상품 사이즈표와 키·몸무게로 후기를 만듭니다. 사람이 직접 쓴 값은 브랜드 이름·주소와 브랜드의 스타일·사이즈 경향·가격대 지정입니다.
-- **목적**: 실제 상품·후기를 수집하지 않고도 검색·필터·정렬·핏 판정이 동작하는지 확인하기 위한 수업 실습용 데이터입니다.
-- **미검증 범위**: 실제 상품 정보의 정확성·최신성, 후기의 실제성, 브랜드별 사이즈 경향, 핏 판정 기준값(TARGET/TOL), 사이즈표 사진 읽기 정확도, 실제 사용자 수요. 이 중 어느 것도 검증하지 않았습니다.
-- **구분해서 말할 수 있는 것**: "더미 데이터로 기능이 끝까지 동작한다"는 확인했고, "실제 정보가 정확하다·사용자가 원한다"는 확인하지 않았습니다.
-
-### 3. 저장 JSON 읽기와 실행 중 외부 요청의 구분
-브랜드·상품·후기에는 **외부 데이터 API를 연동하지 않았습니다**(`meta.api: false`). 과거에 API로 받아 저장한 JSON도 없습니다.
-
-| 구분 | 대상 | 코드 | 실패하면 |
-|---|---|---|---|
-| 저장 데이터 읽기 | 브랜드·상품·후기. 먼저 Supabase 표(`brands`·`products`·`reviews`)를 읽고, 6초 안에 못 받으면 `data/*.json`을 `fetch`(`file://`이면 `data/bundle.js`) | `js/data.js` `fetchRaw()` | 콘솔에 `[데이터] Supabase 대신 JSON 파일로 불러와요`를 남기고 JSON으로 계속. 이때 정보 기준일은 2026-11-16 |
-| 외부 API | 사이즈표 사진·상품 링크 읽기: 브라우저 → Cloudflare Worker → Gemini(실패 시 Claude) | `js/api.js`, `tools/worker.js` | 한도 초과·오프라인·시간 초과·읽기 실패 이유를 안내하고 사이즈별 실측을 직접 입력해 분석을 끝낼 수 있음 |
-| 클라우드 DB | 로그인·옷장·폴더·분석 기록·커뮤니티(Supabase). 표·접근 규칙은 `tools/supabase.sql`, `tools/community.sql` | `js/closet-db.js` 등 | 실패한 화면에서만 유지 |
-| 외부 모델 파일 | 누끼 모델(`staticimgly.com`, 처음 한 번) | `js/cutout.js` | 원본 사진 그대로 사용 |
-| 브라우저 저장 | 키·몸무게·찜·최근 본·필터(`fitsense-` 접두어) | `js/store.js` | 외부 요청 없음 |
-
-### 4. 실제·직접 조사·더미·파생·미확인의 범위
-| 분류 | 범위 | 건수 기준 |
-|---|---|---|
-| 실제 | 브랜드 `name_kr`·`name_en`·`site_url` | 64행 전부 |
-| 직접 조사 | 브랜드 선정과 사이트 주소 정리 | 64 (`official_site` 18, `manual` 46) |
-| 더미(팀 지정) | 브랜드 `styles`·`size_tendency`·`price_tier`·`genders`·`categories` | 64행 × 5필드 |
-| 더미(스크립트 생성) | 상품의 모든 필드, 후기의 모든 필드 | 725, 4,718 전부 |
-| 더미(앱 생성) | 커뮤니티의 다른 사람 글, 예시 답글(후기마다 0~3개) | `js/community.js`, `js/browse.js`가 생성 |
-| 파생값 | 부위별 cm 차이, 맞음·주의·안 맞아요 판정, 추천 사이즈, 결과 요약 문구(AI가 아닌 규칙 기반) | 실행 중 계산 |
-| 미확인 | 브랜드 사이트 주소의 접속 여부(`site_verified: false`, 64개 전부 미확인), 사이즈표 읽기 정확도 | - |
-| 혼합 | 브랜드(실제 이름·주소 + 더미 조건). 건수 기준은 64행 | - |
-
-### 5. 한계
-- 화면에는 상품·후기가 더미라는 표시가 없습니다. 발표와 README에서 별도로 밝힙니다.
-- 사용자 테스트(아래 "사용자 테스트 기록")는 실시한 기록이 없으며, 자동 화면 테스트는 사용자 검증이 아닙니다.
-
 ## 주소(URL) 라우팅 — js/router.js
 상세 화면이 ID 주소로 열려요(새로고침·뒤로가기·주소 공유 가능).
 `#/product/상품ID` · `#/review/후기ID` · `#/folder/폴더ID` · `#/user/사용자ID` · `#/brandDetail/브랜드ID`, 탭은 `#/home` `#/brand` `#/records` `#/my` `#/likes` `#/notifs`.
@@ -496,7 +496,7 @@ size_chart 부위: 상의·아우터 `어깨 가슴 소매 총장` / 하의 `허
 ## 사진 분석(AI) 연결 — js/api.js · js/config.js · tools/worker.js
 사이즈표 사진을 올리고 숫자를 따로 입력하지 않으면 AI가 사진에서 사이즈별 실측을 읽어요.
 - 결과는 알려진 사이즈(XS~XL)와 부위, 5~220cm 범위의 숫자만 받아요. 이상한 값은 버려요.
-- **실패해도 분석은 끝까지 가요.** 오프라인, 25초 초과, 한도 초과(429), 읽기 실패, 서버 오류 때는 이유를 안내하고 예시 사이즈표로 분석해요. 직접 입력과 등록 상품 불러오기는 AI와 상관없이 항상 돼요.
+- **실패해도 분석은 끝까지 가요.** 오프라인, 60초 초과, 한도 초과(429), 읽기 실패, 서버 오류 때는 이유를 안내하고 사이즈별 실측을 직접 입력해 분석을 끝낼 수 있어요. 직접 입력과 등록 상품 불러오기는 AI와 상관없이 항상 돼요.
 - `js/config.js`의 `aiEndpoint`가 비어 있으면 AI를 쓰지 않고 예전 방식으로 동작해요.
 - 키는 GitHub에 올리지 않아요. `tools/worker.js`를 Cloudflare Worker로 배포하고 Gemini 키는 Worker의 Secret(`GEMINI_API_KEY`)에만 넣어요.
 
@@ -555,3 +555,51 @@ size_chart 부위: 상의·아우터 `어깨 가슴 소매 총장` / 하의 `허
 - `js/config.js` 의 `supabaseUrl` · `supabaseAnonKey`(공개용 키만, 비밀 키 금지)가 채워져 있으면 브랜드·상품·후기는 DB에서, 비어 있으면 `data/*.json` 에서 읽어요.
 - 로그인(이메일): `js/auth.js`(클라이언트) · `js/auth-ui.js`(로그인·가입·비밀번호). 옷장 `js/closet-db.js`, 폴더 `js/folder-db.js`, 분석 기록 `js/records-db.js`.
 - 표·접근 규칙(RLS)은 `tools/supabase.sql`. 사진 분석(AI)은 `tools/worker.js` 를 Cloudflare Worker로 배포하고 `aiEndpoint` 에 주소를 넣어요.
+
+## API·DB 구조와 공식 문서 출처 (심화 트랙)
+
+### 1. 구조 한눈에
+| 구간 | 요청 | 인증·접근 | 코드 |
+|---|---|---|---|
+| 브라우저 → Supabase REST | `GET /rest/v1/brands·products·reviews` (페이지 크기 1,000, `Range` 헤더) | 공개용 anon 키 + RLS. 6초 안에 못 받으면 `data/*.json` | `js/data.js` |
+| 브라우저 → Supabase Auth | 이메일 가입·로그인·비밀번호 | Supabase Auth(비밀번호는 DB 표에 없음) | `js/auth.js`, `js/auth-ui.js` |
+| 브라우저 → Supabase REST(로그인 후) | 옷장·폴더·분석 기록·알림·커뮤니티 읽기·쓰기 | 로그인 토큰 + RLS(`owner_id = auth.uid()`) | `js/closet-db.js`, `js/folder-db.js`, `js/records-db.js`, `js/community.js` |
+| 브라우저 → Cloudflare Worker | `POST` 사이즈표 사진 `{image, cat}` 또는 상품 링크 `{url, cat}` | `ALLOWED_ORIGINS`로 허용한 주소만. 키는 Worker Secret에만 | `js/api.js`, `tools/worker.js` |
+| Worker → Gemini | `generateContent`, 헤더 `x-goog-api-key`. 모델 `gemini-3.8-flash` → `gemini-3.5-flash-lite` | `GEMINI_API_KEY`(Secret) | `tools/worker.js` |
+| Worker → Claude(Gemini 실패 시) | `POST https://api.anthropic.com/v1/messages`, `anthropic-version: 2023-06-01`. 모델 `claude-haiku-5-5` | `ANTHROPIC_API_KEY`(Secret) | `tools/worker.js` |
+| 브라우저 → GitHub Pages | 정적 파일(HTML·CSS·JS·JSON·이미지) | 없음 | 배포 설정 |
+
+Worker 응답: 사진 `{ sizes: [{ size, values: [{ part, cm }] }], provider, tried, ver }`, 링크 `{ status(ok·no_chart·blocked·bad_url), name, brand, image, sizes }`. 앱은 알려진 사이즈와 5~220cm 숫자만 받습니다.
+
+### 2. DB 표 (Supabase · PostgreSQL)
+표와 접근 규칙(RLS)은 `tools/supabase.sql`(0.6)과 `tools/community.sql`(0.8)에 있고, 모든 표에 RLS를 켰습니다.
+
+| 표 | 주요 열 | 접근 규칙 |
+|---|---|---|
+| `brands`·`products`·`reviews` | `data/*.json`과 같은 내용을 올린 읽기용 표 (64 · 725 · 4,718행) | 누구나 읽기 |
+| `profiles` | id(→auth.users), nickname, gender, height_cm, weight_kg, bio, show_body | 내 것만 읽기·쓰기·수정·삭제. 공개 보기는 `show_body`가 켜진 때만 키·몸무게 노출 |
+| `folders` | id, owner_id, name, description, color, mood, is_public | 공개이거나 내 폴더만 읽기, 내 폴더만 수정·삭제 |
+| `folder_items` | id, folder_id, product_id, size, memo, position | 볼 수 있는 폴더만 읽기, 내 폴더에만 담기 |
+| `folder_comments` | id, folder_id, author_id, body | 볼 수 있는 폴더 댓글 읽기, 로그인하면 쓰기, 내 댓글만 삭제 |
+| `closet_items` | id, owner_id, product_id, brand, name, category, color, size, overall, parts(jsonb), memo, is_public | 공개 후기이거나 내 옷만 읽기, 내 옷만 수정·삭제 |
+| `review_replies` | id, review_ref, parent_id, author_id, body | 누구나 읽기, 로그인하면 쓰기, 내 답글만 삭제 |
+| `notifications` | id, user_id, type(like·reply·inquiry·wish), text, ref, is_read | 내 알림만 읽기·수정·삭제 |
+| `measurement_records` | id, owner_id, record_id, record_data(jsonb), created_at, updated_at, unique(owner_id, record_id) | 내 기록만 읽기·추가·수정 |
+| `community_posts` | id, owner_id, kind(질문·후기·코디), body, product_id, category, size, author_nick, author_h·w | 누구나 읽기, 로그인하면 쓰기, 내 글만 삭제 |
+| `community_comments` | id, post_id, parent_id, author_id, author_nick, body | 누구나 읽기, 로그인하면 쓰기, 내 답글만 삭제 |
+
+찜·최근 본·필터·화면 설정은 DB가 아니라 LocalStorage(`fitsense-` 키)입니다. `community_posts`·`community_comments`는 `tools/community.sql`을 실행해야 만들어집니다.
+
+### 3. 사용한 외부 서비스와 공식 문서
+| 서비스 | 쓰는 곳 | 공식 문서 |
+|---|---|---|
+| Supabase Database · REST API | 표 저장, `/rest/v1/` 요청 | https://supabase.com/docs/guides/api |
+| Supabase Row Level Security | 사용자별 접근 규칙 | https://supabase.com/docs/guides/database/postgres/row-level-security |
+| Supabase Auth | 이메일 로그인·가입 | https://supabase.com/docs/guides/auth |
+| Cloudflare Workers | AI 호출 중계, 키 보관 | https://developers.cloudflare.com/workers/ |
+| Google Gemini API | 사이즈표 사진·링크 읽기 | https://ai.google.dev/gemini-api/docs |
+| Gemini 이미지 입력 | 사진을 base64로 전달 | https://ai.google.dev/gemini-api/docs/image-understanding |
+| Anthropic Claude API (Messages) | Gemini 실패 시 대체 | https://platform.claude.com/docs/en/api/messages |
+| GitHub Pages | 정적 사이트 배포 | https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages |
+
+위 주소는 2026-12-14에 열어 제목을 확인했습니다. 서비스의 이용 한도·요금·정책은 각 문서에서 바뀔 수 있어, 이 프로젝트에서 실제로 적용된 한도는 확인하지 않았습니다.
