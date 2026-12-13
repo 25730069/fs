@@ -1,0 +1,35 @@
+/* ===== 글꼴 · 글자 크기 통일 (2026-12) =====
+   글꼴은 Pretendard 한 가지만 써요 (style.css 의 --font). 크기는 아래 6단계만 써요.
+     화면 제목   24 / 800        (큰 제목, 결과 헤드라인은 26)
+     섹션 제목   17 / 800        (폴더 줄 제목 기준: "비슷한 체형의 폴더")
+     카드·항목 제목 14 / 700     (상품명·폴더명·목록 제목)
+     본문        14 / 400
+     보조 글자   12~13 / 500, 회색 (닉네임·키·몸무게·날짜·설명)
+     캡션        11 / 500, 회색 (탭 이름·작은 라벨)
+   이 파일이 가장 마지막에 불러와져서, 위쪽 css 의 제각각인 크기를 한 번에 덮어써요. */
+:root { --fs-d: 24px; --fs-t: 17px; --fs-i: 14px; --fs-b: 14px; --fs-s: 12px; --fs-c: 11px; --w-h: 800; --w-i: 700; }
+body { font-size: var(--fs-b); font-weight: 400; letter-spacing: -.01em; }
+button, input, select, textarea { font-family: inherit; }
+/* 화면 제목 */
+h1.big, .hero h1, .hd1 h1, .side h1, h1.disp, .hw-title { font-size: var(--fs-d) !important; font-weight: var(--w-h) !important; line-height: 1.3; letter-spacing: -.03em; }
+.rs-h { font-size: 26px; font-weight: var(--w-h); letter-spacing: -.04em; line-height: 1.3; }
+.aic .rs-h { font-size: 17px; line-height: 1.4; }
+/* 섹션 제목 */
+.sec-h h3, .h22, .rs-t, .cgo b, .u339-hd b, .cmpbox > b, .sheet h3, .aic-t { font-size: var(--fs-t) !important; font-weight: var(--w-h) !important; letter-spacing: -.02em !important; line-height: 1.35; }
+.sec-h { align-items: center; }
+.link, .sec-h .link, .u339-ln { font-size: 13px; font-weight: 500; }
+/* 카드·항목 제목 */
+.pcard .nm, .mini .nm, .u339-mt b, .brow b, .rrow b, .frw b, .simrv .sm, .altrow b { font-size: var(--fs-i); font-weight: var(--w-i); }
+.pcard .nm, .mini .nm { font-weight: 500; }
+.pcard .pr, .mini .pr { font-size: 15px; font-weight: 800; }
+.pcard .bn, .mini .bn { font-size: var(--fs-s); font-weight: 700; color: var(--ink); }
+/* 보조 · 캡션 */
+.sm { font-size: 13px; } .xs { font-size: var(--fs-s); }
+.pcard .mt, .mini .mt, .u339-mt > span, .hint, .rs-m, .mshead { font-size: var(--fs-s); font-weight: 500; }
+.rail button, .chip, .tabs button, .seg button { font-size: 13px; }
+.btn { font-size: 15px; } .btn.s { font-size: 13px; }
+.dock .btn, .btn.full { font-size: 15px; font-weight: 700; }
+label.f, .f { font-size: 13px; font-weight: 700; }
+.inp, input, textarea, select { font-size: 15px; }
+.u339-mt b { font-size: var(--fs-i); font-weight: 600; }
+.nav button span, .tabbar button span { font-size: 11px; }

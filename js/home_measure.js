@@ -277,7 +277,7 @@ function runAnalysis() { CUR = buildAnalysis(M); RT = 'viz'; RE = CUR.source ===
 /* ---------- 분석 중(처음 분석과 다시 분석에서 공용) ---------- */
 const AN_STEPS = ['사이즈표를 찾는 중', '부위별 실측을 읽는 중', '내 신체와 비교하는 중', '사이즈별 의견을 만드는 중'];
 V.analyzing = p => `<div class="anl"><div class="scan"><svg viewBox="0 0 300 440"><g fill="none" stroke="currentColor" stroke-width="6"><circle cx="150" cy="36" r="19"/><path d="M108 80 C106 108 120 128 124 158 C118 180 106 196 104 218 L196 218 C194 196 182 180 176 158 C180 128 194 108 192 80 Z M104 218 L121 424 M196 218 L179 424"/></g></svg></div>
-  <h2 style="margin:22px 0 4px;font-size:18px">${p.again ? '다시 분석 중' : '분석 중'}</h2><div style="margin-top:18px;text-align:left">${AN_STEPS.map((s, i) => `<div class="chk" id="an${i}"><i></i>${s}</div>`).join('')}</div></div>`;
+  <h2 class="rs-t" style="margin:22px 0 4px">${p.again ? '다시 분석 중' : '분석 중'}</h2><div style="margin-top:18px;text-align:left">${AN_STEPS.map((s, i) => `<div class="chk" id="an${i}"><i></i>${s}</div>`).join('')}</div></div>`;
 let anTimers = [];
 V['analyzing$after'] = p => {
   anTimers.forEach(clearTimeout); anTimers = [];

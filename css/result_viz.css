@@ -1,5 +1,5 @@
 .vz{margin:2px 0 14px}
-.vz-lg{display:flex;justify-content:center;gap:18px;font-size:12.5px;color:var(--mute);font-weight:600}
+.vz-lg{display:flex;justify-content:center;gap:18px;font-size:13px;color:var(--mute);font-weight:600}
 .vz-lg .d{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink);margin-right:6px;vertical-align:-1px}
 .vz-lg .d.on{background:var(--ink)}
 .vz-bx{position:relative;aspect-ratio:1/1;max-width:420px;margin:2px auto 0;background:#f7f7f8;border-radius:22px}
@@ -8,7 +8,7 @@
 .vz-ln{fill:none;stroke:#9a9aa1;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .vz-ln.bad{stroke:#111;stroke-width:2}
 .vz-c{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap}
-.vz-c b{padding:3px 10px;border-radius:999px;background:#6b6b72;color:#fff;font-size:12.5px;font-weight:800}
+.vz-c b{padding:3px 10px;border-radius:999px;background:#6b6b72;color:#fff;font-size:13px;font-weight:800}
 .vz-c.bad b{background:#111}
 .vz-c i{font-style:normal;padding:1px 9px;border-radius:999px;background:#fff;border:1px solid #d4d4d8;color:#444;font-size:11px;font-weight:700}
 .aic{display:flex;gap:12px;padding:16px;margin:0 0 16px;border-radius:20px;background:var(--surf);box-shadow:var(--sh-2)}

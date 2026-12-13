@@ -33,7 +33,7 @@
 .af-fit button { height: 36px; border: 0; border-radius: 8px; background: var(--ctl); font-size: 13px; color: #444; }
 .af-fit button.on { background: #111; color: #fff; font-weight: 600; }
 .pg-add .pt6 { margin: 6px 0; }
-.pg-add .pt6 button { padding: 8px 0; border-radius: 8px; font-size: 12.5px; box-shadow: none; background: var(--ctl); border: 0; }
+.pg-add .pt6 button { padding: 8px 0; border-radius: 8px; font-size:13px; box-shadow: none; background: var(--ctl); border: 0; }
 .pg-add .pt6 button.on { background: #111; color: #fff; }
 .pg-add .opts { margin: 0 16px; }
 .pg-add .sgl { border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
