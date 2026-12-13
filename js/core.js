@@ -259,6 +259,9 @@ function sheet(html, mid) {
 }
 function closeSheet() { const s = $('#scrim'); if (s) s.remove(); }
 let tt;
+/* 카테고리 아이콘(종류별 포인트 컬러) */
+const CAT_IC = { 상의: '<path d="M9 4 5 6 3 10l3 1.5V20h12v-8.5L21 10l-2-4-4-2a3 3 0 0 1-6 0Z"/>', 하의: '<path d="M7 3h10l1 17h-4.5L12 9l-1.5 11H6Z"/>', 아우터: '<path d="M9 3 5 5 3 13l3 1v7h12v-7l3-1-2-8-4-2-3 4Z M12 7v14"/>', 원피스: '<path d="M9 3h6l-1 4 3 4-2 1 4 9H5l4-9-2-1 3-4Z"/>' };
+const catIco = c => CAT_IC[c] ? `<span class="cat-ic c-${c}" aria-hidden="true"><svg viewBox="0 0 24 24">${CAT_IC[c]}</svg></span>` : '';
 function toast(msg) {
   const old = $('#toast'); if (old) old.remove();
   const t = document.createElement('div'); t.className = 'toast'; t.id = 'toast'; t.textContent = msg; $('#phone').appendChild(t);

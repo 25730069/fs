@@ -1,0 +1,29 @@
+/* ===== 포인트 컬러 (2026-12) =====
+   바탕·글자·버튼·카드·여백은 흑백 그대로 두고, "의미가 있는 곳"에만 색을 써요.
+   - 별점·평점: 골드        - 찜·좋아요: 레드
+   - 성공·완료: 그린        - 정보·안내: 블루
+   모든 색은 채도를 낮춘 같은 밝기대(중간 톤)라서 서로 튀지 않아요. 색은 여기서만 바꿔요.
+   무채색으로 남기는 것: 배경, 본문 글자, 주요 버튼(검정), 탭·칩·세그먼트, 하단 메뉴, 사이즈 판정(굵기로 구분), 입력창 */
+:root {
+  --c-gold: #c9a04a;  --c-gold-bg: #f8f1e2;
+  --c-red: #d0544c;   --c-red-bg: #fbecea;
+  --c-green: #3f9a6e; --c-green-bg: #e7f4ed;
+  --c-blue: #4673c0;  --c-blue-bg: #e9eff9;
+  --heart: var(--c-red);
+}
+/* 별점 · 평점 → 골드 */
+.rt i, .pcard .mt .rt i, .stars, .stars button.on { color: var(--c-gold) !important; }
+/* 찜 · 좋아요 → 레드 */
+.hb.on svg, .ib.heart.on svg, .btn3 .heart.on svg { fill: var(--c-red) !important; stroke: var(--c-red) !important; }
+.act.heart.on { background: var(--c-red-bg); border-color: var(--c-red); color: var(--c-red); }
+.act.heart.on svg { fill: var(--c-red); stroke: var(--c-red); }
+.btn.liked { background: var(--c-red); border-color: var(--c-red); color: #fff; }
+.like-button.is-liked, .like-button.is-liked path { color: var(--c-red); fill: var(--c-red); stroke: var(--c-red); }
+/* 성공 · 완료 → 그린 */
+.pill.ok { background: var(--c-green-bg); color: var(--c-green); }
+.toast::before, .toast::after { content: none !important; }   /* 체크는 하나만: 원래 있던 체크 아이콘에 색만 입혀요 */
+.toast.ok .ck6 { stroke: #6fd1a0; }
+/* 정보 · 안내 → 블루 */
+.info { color: var(--c-blue); border-color: color-mix(in srgb, var(--c-blue) 40%, #fff); background: var(--c-blue-bg); }
+.aic-i { background: var(--c-blue-bg); color: var(--c-blue); }
+.aic-n svg { color: var(--c-blue); }
