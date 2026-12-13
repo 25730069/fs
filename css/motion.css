@@ -1,0 +1,55 @@
+/* 모션 레이어: 누르는 감각 · 순서대로 등장 · 선택 팝 · 하트 터짐 · 탭 튕김 · 결과 도식 등장.
+   '움직임 줄이기' 설정이면 전부 꺼져요. 색을 늘리는 대신 움직임으로 생동감을 줘요. */
+:root{--spring:cubic-bezier(.34,1.56,.64,1);--ease-out:cubic-bezier(.22,.8,.24,1)}
+*{-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:no-preference){
+  /* 1. 누르는 감각: 눌리면 작아졌다가 놓으면 살짝 튕겨요 (scale 속성이라 기존 transform과 안 겹쳐요) */
+  button,[role=button],label.upload,.cutf-l{transition:scale .26s var(--spring),transform .2s,background-color .18s,color .18s,border-color .18s,opacity .18s,box-shadow .22s}
+  button:not(:disabled):active,[role=button]:active,label.upload:active,.cutf-l:active{scale:.94}
+  :is(.card,.li,.brand-row,.frw,.mrv6,.altrow,.pcard-b,.u339-cd,.hb-s,.mini,.cm-card,.rxo):active{scale:.975}
+  .btn:active{transform:none}
+  .dock .btn:not(:disabled):active,.fab6:active{scale:.965}
+  /* 2. 선택 팝 / 탭 튕김 / 준비 완료 펄스 */
+  @keyframes mo-pop{0%{scale:.84}50%{scale:1.1}78%{scale:.98}100%{scale:1}}
+  .mo-pop{animation:mo-pop .42s var(--ease-out)}
+  @keyframes mo-tab{0%{translate:0 0;scale:1}35%{translate:0 -5px;scale:1.18;rotate:-6deg}65%{translate:0 1px;scale:.96;rotate:3deg}100%{translate:0 0;scale:1;rotate:0deg}}
+  .nav button.mo-bounce svg{animation:mo-tab .5s var(--ease-out)}
+  @keyframes mo-ready{0%{box-shadow:0 0 0 0 rgba(17,17,17,.38)}100%{box-shadow:0 0 0 16px rgba(17,17,17,0)}}
+  .mo-ready{animation:mo-ready .7s ease-out}
+  /* 3. 눌렀을 때 퍼지는 물결 */
+  .mo-rp{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.28);translate:-50% -50%;scale:0;animation:mo-rp .6s ease-out forwards}
+  .btn:not(.pri) .mo-rp,.flat .mo-rp{background:rgba(0,0,0,.08)}
+  @keyframes mo-rp{to{scale:1;opacity:0}}
+  /* 4. 하트 터짐 */
+  .mo-burst{position:fixed;width:0;height:0;pointer-events:none;z-index:200}
+  .mo-burst i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--c-red,#d0544c);animation:mo-dot .6s var(--ease-out) forwards}
+  .mo-burst i:nth-child(3n){background:var(--c-gold,#c9a04a);width:5px;height:5px}
+  @keyframes mo-dot{0%{translate:0 0;scale:1;opacity:1}100%{translate:var(--dx) var(--dy);scale:.2;opacity:0}}
+  /* 5. 순서대로 등장(화면이 열릴 때) + 스크롤로 들어올 때 */
+  .mo-i{opacity:0;translate:0 18px}
+  .mo-i.mo-v{opacity:1;translate:0 0;transition:opacity .42s ease var(--d,0ms),translate .6s cubic-bezier(.2,.9,.3,1.12) var(--d,0ms)}
+  /* 6. 결과 도식: 커서가 떨어지고 말풍선이 튀어나와요 */
+  .vz-bx image{animation:mo-img .5s var(--ease-out) both}
+  @keyframes mo-img{from{opacity:0;scale:.94}}
+  .vz-bx svg .vz-g{animation:mo-img .5s var(--ease-out) both}
+  .vz-cu{animation:mo-cur .5s var(--spring) var(--d,0ms) both}
+  @keyframes mo-cur{from{opacity:0;translate:-12px -16px}}
+  .vz-pop{transform-origin:0 0;animation:mo-bub .5s var(--spring) var(--d,0ms) both}
+  @keyframes mo-bub{from{opacity:0;scale:.4;translate:0 10px}}
+  .aic-i{animation:mo-spark .9s var(--ease-out) .2s both}
+  @keyframes mo-spark{0%{scale:.5;rotate:-40deg;opacity:0}60%{scale:1.15;rotate:12deg;opacity:1}100%{scale:1;rotate:0}}
+  /* 7. 드롭다운 · 시트 뒷배경 */
+  .scrim{backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+  .rxf,.chip{transition:background-color .2s,color .2s,scale .26s var(--spring)}
+  .pcard .ph img,.mini .ph img{transition:scale .5s var(--ease-out)}
+  @media (hover:hover) and (pointer:fine){
+    .pcard,.brand-row,.frw{transition:translate .25s var(--spring)}
+    .pcard:hover{translate:0 -3px}
+    .pcard:hover .ph img,.mini:hover .ph img{scale:1.06}
+    .brand-row:hover,.frw:hover{translate:3px 0}
+  }
+  /* 분석 중 몸 그림: 측정선이 위에서 아래로 차례로 깜박여요 */
+  @keyframes mo-gl{0%,100%{opacity:.25}40%{opacity:1}}
+  .scan .an-gl{animation:mo-gl 1.6s ease-in-out infinite}
+  .scan .an-gl.g2{animation-delay:.22s}.scan .an-gl.g3{animation-delay:.44s}.scan .an-gl.g4{animation-delay:.66s}
+}

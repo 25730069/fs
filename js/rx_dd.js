@@ -99,3 +99,5 @@ document.addEventListener('scroll', e => { if ($('#rxpop') && e.target && e.targ
     return l.slice().sort((a, b) => { const A = key(a), B = key(b); return A[0] - B[0] || A[1].localeCompare(B[1], 'ko') || A[2].localeCompare(B[2], 'ko'); });
   };
 }
+/* 다른 화면으로 넘어가면 열려 있던 드롭다운은 닫아요 */
+new MutationObserver(() => { if ($('#rxpop') && !$('#rxrow')) rxPopClose(); }).observe($('#view'), { childList: true });

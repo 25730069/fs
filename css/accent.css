@@ -29,3 +29,10 @@
 .aic-n svg { color: var(--c-blue); }
 /* 로그아웃 · 회원 탈퇴 → 빨강 */
 [data-a="logout"], [data-a="logout"] *, [data-a="goWithdraw"] .grow { color: var(--c-red) !important; }
+
+/* 폴더 상단바: 분석 결과와 같은 연필(파랑) · 휴지통(빨강), 제목은 가운데 */
+.topbar.tb2, .topbar.tb2:has(> div .row){grid-template-columns:92px 1fr 92px}
+.topbar.tb2 > :last-child{justify-self:end;margin-right:2px}
+.topbar.tb2 .ib.tbp,.topbar.tb2 .ib.tbd{width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+.topbar.tb2 .ib.tbp{color:var(--c-blue)}.topbar.tb2 .ib.tbd{color:var(--c-red)}
+.topbar.tb2 .ib.tbp svg,.topbar.tb2 .ib.tbd svg{stroke:currentColor}

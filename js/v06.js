@@ -233,10 +233,10 @@ let MFM = '';   // '' | 'sort' | 'rm'
 V.myfolder = p => {
   const f = S.folders.find(x => x.id === p.id); if (!f) return `${topbar('폴더')}${emptyHTML()}`;
   const its = f.items.map(id => S.closet.find(c => c.id === id)).filter(Boolean), sv = S.likes.folder || [];
-  return `${topbar('내 폴더', { right: `<span class="row" style="gap:6px"><button class="ib" data-a="mfEdit" data-v="${f.id}" aria-label="폴더 수정">✎</button><button class="ib" data-a="mfDel" data-v="${f.id}" aria-label="폴더 삭제">${ico('trash')}</button></span>` })}
+  return `${topbar('내 폴더', { right: `<span class="row" style="gap:2px"><button class="ib tbp" data-a="mfEdit" data-v="${f.id}" aria-label="폴더 수정">${vzIc.pen}</button><button class="ib tbd" data-a="mfDel" data-v="${f.id}" aria-label="폴더 삭제">${vzIc.del}</button></span>` }).replace('class="topbar"', 'class="topbar tb2"')}
   <div class="fh c-${f.color}"><div class="row between"><span class="pl sm2 row" style="gap:5px">${pubIco(f.pub ? 'globe' : 'lock')}${f.pub ? '공개' : '비공개'}</span></div><h1 class="disp" style="margin-top:14px">${br(f.name)}</h1>${f.desc ? `<p>${esc(f.desc)}</p>` : ''}<div class="pls">${plb('옷 ' + its.length)}</div></div>
   <div class="row between" style="padding:26px 20px 8px"><h3 class="h22">옷 ${its.length}</h3></div>
-  ${its.map((c, i) => { const pr = prodById[c.productId]; return `<div class="frw" style="align-items:center"><span class="ph" style="width:60px;height:74px;flex:none;border-radius:12px"><span>이미지</span>${pr ? pimg(pr.id) : ''}</span><span class="grow" style="min-width:0"><span class="bn6" style="display:block">${esc(c.brand || '')}</span><span style="display:block;font-size:15px">${esc(c.name || '')}</span><span class="sm" style="display:block;margin-top:5px;font-weight:${OVW[c.overall] || 600}">${esc(c.size)}${OVL[c.overall] ? ' · ' + OVL[c.overall] : ''}</span></span><button class="ib" data-a="mfRm" data-f="${f.id}" data-v="${c.id}" aria-label="폴더에서 빼기">${ico('trash')}</button></div>`; }).join('') || '<div class="empty"><b class="en">아직 담은 옷이 없어요</b></div>'}
+  ${its.map((c, i) => { const pr = prodById[c.productId]; return `<div class="frw" style="align-items:center"><span class="ph" style="width:60px;height:74px;flex:none;border-radius:12px"><span>이미지</span>${pr ? pimg(pr.id) : ''}</span><span class="grow" style="min-width:0"><span class="bn6" style="display:block">${esc(c.brand || '')}</span><span style="display:block;font-size:15px">${esc(c.name || '')}</span><span class="sm" style="display:block;margin-top:5px;font-weight:${OVW[c.overall] || 600}">${esc(c.size)}${OVL[c.overall] ? ' · ' + OVL[c.overall] : ''}</span></span><button class="ib" data-a="mfRm" data-f="${f.id}" data-v="${c.id}" aria-label="폴더에서 빼기" style="color:var(--c-red)">${vzIc.del}</button></div>`; }).join('') || '<div class="empty"><b class="en">아직 담은 옷이 없어요</b></div>'}
   <div style="height:90px"></div><div class="dock"><button class="btn pri full" data-a="mfAdd" data-v="${f.id}">${ico('plus', 'ico')} 옷 담기</button></div>`;
 };
 ACT.mfMode = t => { MFM = MFM === t.dataset.v ? '' : t.dataset.v; reRender(); };
@@ -696,9 +696,9 @@ function cmpHTML(cat, tvals, tlabel) {
 }
 ACT.cmpPick = t => { CMPID = t.dataset.v; reRender(); };
 const _vres = V.result;
-V.result = p => { const h = _vres(p); try { const A = getA(), ks = Object.keys(A.chart || {}), tv = A.chart[A.sel] || A.chart[ks[0]]; if (!tv) return h; const i = h.lastIndexOf('<div class="dock"'); return i < 0 ? h : h.slice(0, i) + `<div style="padding:0 16px 90px">${cmpHTML(A.cat, tv, ks.length === 1 ? 'FREE' : A.sel)}</div>` + h.slice(i); } catch (e) { return h; } };
+V.result = p => { const h = _vres(p); try { const i = h.lastIndexOf('<div class="dock"'); return i < 0 ? h : h.slice(0, i) + '<div style="height:90px"></div>' + h.slice(i); } catch (e) { return h; } };
 const _vprod = V.product;
-V.product = p => { const h = _vprod(p); try { const pr = prodById[p.id]; if (p.tab !== 'chart' || !pr.ch) return h; const o = S.body ? oc(pr) : null, sz = (o && o.best) || pr.sz[0]; return h.replace('<div class="mdwrap">', cmpHTML(pr.c, pr.ch[sz] || {}, sz) + '<div class="mdwrap" style="margin-top:20px">'); } catch (e) { return h; } };
+V.product = p => _vprod(p);
 
 /* ---------- 기록: 검색 · 필터 · 정렬 ---------- */
 const fitOf = x => x.t === 'c' ? (OVL[x.c.overall] || '') : (x.r.fb ? OVL[x.r.fb.overall] || '' : '');

@@ -62,11 +62,11 @@ const vzGarment = (A, ev) => {
   });
   vzLayout(items, vbH);
   let svg = bg;
-  items.forEach(o => { svg += `<g transform="translate(${o.p.x.toFixed(1)} ${o.p.y.toFixed(1)}) scale(1.15)"><path d="${VZ_CURSOR}" class="vz-cur"/></g>`; });
-  items.forEach(o => {
-    svg += `<g transform="translate(${o.cx.toFixed(1)} ${o.cy.toFixed(1)})"><path d="${vzBubble(o.mainW)}"${o.flip ? ' transform="scale(-1 1)"' : ''} class="vz-bb ${o.bad ? 'bad' : ''}"/>
+  items.forEach((o, i) => { svg += `<g transform="translate(${o.p.x.toFixed(1)} ${o.p.y.toFixed(1)}) scale(1.15)"><g class="vz-cu" style="--d:${120 + i * 110}ms"><path d="${VZ_CURSOR}" class="vz-cur"/></g></g>`; });
+  items.forEach((o, i) => {
+    svg += `<g transform="translate(${o.cx.toFixed(1)} ${o.cy.toFixed(1)})"><g class="vz-pop" style="--d:${260 + i * 110}ms"><path d="${vzBubble(o.mainW)}"${o.flip ? ' transform="scale(-1 1)"' : ''} class="vz-bb ${o.bad ? 'bad' : ''}"/>
       <text y="5" class="vz-tx" text-anchor="middle"><tspan class="n">${esc(o.k)} </tspan><tspan class="v">${esc(o.value)}</tspan></text>` +
-      (o.sub != null ? `<rect x="${-o.subW / 2}" y="20" width="${o.subW}" height="23" rx="11.5" class="vz-sb"/><text y="36" class="vz-st" text-anchor="middle">MY ${esc(o.sub)}</text>` : '') + '</g>';
+      (o.sub != null ? `<rect x="${-o.subW / 2}" y="20" width="${o.subW}" height="23" rx="11.5" class="vz-sb"/><text y="36" class="vz-st" text-anchor="middle">MY ${esc(o.sub)}</text>` : '') + '</g></g>';
   });
   return `<div class="vz"><div class="vz-lg"><span><i class="d on"></i>상품 실측</span><span><i class="d"></i>MY 치수</span></div>
     <div class="vz-bx"><svg viewBox="0 0 420 ${vbH}" role="img" aria-label="상품 실측과 내 치수 비교: ${items.map(o => esc(o.k) + ' ' + o.value + (o.sub != null ? ', 내 치수 ' + o.sub : '')).join(' / ')}">${svg}</svg></div></div>`;

@@ -201,6 +201,7 @@ V.measure = () => {
     <label class="upload" for="mphoto" style="cursor:pointer">${M.photo ? `<img src="${M.photo}" alt="첨부한 사이즈표">` : `<span>${ico('plus', 'ico')}<br><b>사이즈표 사진 올리기</b><br><span class="xs mute">표 전체와 사이즈 이름이 보이게 캡처해 주세요</span></span>`}</label>
     <input id="mphoto" type="file" accept="image/*" hidden data-c="mPhoto">${M.photo ? `<button class="link mt8" data-a="mPhotoDel">사진 지우기</button>` : ''}</div>
   <p class="xs mute" style="margin:4px 0 0">읽은 치수는 결과 화면에서 확인하고 고칠 수 있어요.</p>
+  <button class="link mt8" data-a="mManual" style="text-decoration:none">사이즈표 사진 없이 직접 입력하기 ›</button>
   `}</div>
   <div class="dock"><button id="mgo" class="btn pri full" data-a="mGo" ${mReady() ? '' : 'disabled'}>사이즈 분석하기</button></div>`;
 };
@@ -297,7 +298,24 @@ function runAnalysis() { CUR = buildAnalysis(M); RT = 'viz'; RE = CUR.source ===
 
 /* ---------- 분석 중(처음 분석과 다시 분석에서 공용) ---------- */
 const AN_STEPS = ['사이즈표를 찾는 중', '부위별 실측을 읽는 중', '내 신체와 비교하는 중', '사이즈별 의견을 만드는 중'];
-V.analyzing = p => `<div class="anl"><div class="scan"><svg viewBox="0 0 300 440"><g fill="none" stroke="currentColor" stroke-width="6"><circle cx="150" cy="36" r="19"/><path d="M108 80 C106 108 120 128 124 158 C118 180 106 196 104 218 L196 218 C194 196 182 180 176 158 C180 128 194 108 192 80 Z M104 218 L121 424 M196 218 L179 424"/></g></svg></div>
+V.analyzing = p => `<div class="anl"><div class="scan"><svg viewBox="0 0 300 440" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <g stroke-width="5">
+        <ellipse cx="150" cy="42" rx="19" ry="23"/><path d="M142 64 L141 83 M158 64 L159 83"/>
+        <path d="M141 83 C122 87 104 93 98 107 C96 131 106 160 114 184 C118 197 112 214 108 233 L192 233 C188 214 182 197 186 184 C194 160 204 131 202 107 C196 93 178 87 159 83"/>
+        <path d="M98 107 C88 141 82 189 74 255 L86 259 C94 214 104 176 112 150 M202 107 C212 141 218 189 226 255 L214 259 C206 214 196 176 188 150"/>
+        <path d="M108 233 C106 292 108 362 106 422 L132 422 C134 362 141 292 150 254 C159 292 166 362 168 422 L194 422 C192 362 194 292 192 233"/>
+        <path d="M76 266 q-3 12 0 22 M224 266 q3 12 0 22" stroke-width="4"/>
+      </g>
+      <g stroke-width="2.4" stroke-dasharray="5 6">
+        <path class="an-gl g1" d="M62 107 H238"/><path class="an-gl g2" d="M70 152 H230"/><path class="an-gl g3" d="M84 192 H216"/><path class="an-gl g4" d="M86 233 H214"/>
+      </g>
+      <g stroke-width="2.4">
+        <path d="M62 101 v12 M238 101 v12 M70 146 v12 M230 146 v12 M84 186 v12 M216 186 v12 M86 227 v12 M214 227 v12"/>
+        <path d="M150 128 C142 136 140 150 144 160 M150 128 C158 136 160 150 156 160" stroke-dasharray="3 5"/>
+      </g>
+      <g fill="currentColor" stroke="none"><circle cx="150" cy="107" r="3.5"/><circle cx="150" cy="152" r="3.5"/><circle cx="150" cy="192" r="3.5"/><circle cx="150" cy="233" r="3.5"/><circle cx="150" cy="38" r="2" opacity=".6"/></g>
+    </g></svg></div>
   <h2 class="rs-t" style="margin:22px 0 4px">${p.again ? '다시 분석 중' : '분석 중'}</h2><div style="margin-top:18px;text-align:left">${AN_STEPS.map((s, i) => `<div class="chk" id="an${i}"><i></i>${s}</div>`).join('')}</div></div>`;
 let anTimers = [];
 V['analyzing$after'] = p => {
@@ -390,7 +408,40 @@ window.manualSheet = () => {
   <div class="grid2">${rows.map(k => `<div><label class="f" for="r-${k}">${k}${['가슴', '허리', '힙', '허벅지'].includes(k) ? ' (둘레)' : ''}</label><div class="unit"><input id="r-${k}" class="inp num" inputmode="decimal" data-i="mRow" data-k="${k}" value="${esc(M.rows[k] ?? '')}" placeholder="cm"><i>cm</i></div></div>`).join('')}</div>
   <button class="btn pri full mt16" data-a="mManualGo">이 값으로 분석하기</button>`);
 };
-ACT.mManual = () => { closeSheet(); setTimeout(manualSheet, 30); };
+/* 사이즈표 상세 입력: 읽기에 실패했거나 사진이 없을 때, 사이즈표에 있는 사이즈를 전부 직접 넣어요 */
+const dzSizes = () => (M.dSizes && M.dSizes.length ? M.dSizes : (M.dSizes = ['프리']));
+window.detailSheet = () => {
+  const keep = $('#scrim .sheet'), y = keep ? keep.scrollTop : 0, sel = dzSizes(), rows = partsByNum(M.cat), ch = M.dChart || (M.dChart = {});
+  const order = z => (z === '프리' ? -1 : SZ.indexOf(z)), list = [...sel].sort((a, b) => order(a) - order(b));
+  sheet(`<h3>사이즈표를 직접 넣어요</h3><p class="sub" style="margin:4px 0 12px">사이즈표에 나온 사이즈를 모두 고르고 부위별 실측(cm)을 넣어 주세요. 사이즈마다 두 부위 이상 필요해요.</p>
+  <label class="f">사이즈표에 있는 사이즈 <span class="mute b sm">프리 사이즈는 '프리' 하나만</span></label>
+  <div class="chips" style="margin-bottom:14px">${['프리', ...SZ].map(z => `<button class="chip ${sel.includes(z) ? 'on' : ''}" data-a="dzTog" data-v="${z}" aria-pressed="${sel.includes(z)}">${z}</button>`).join('')}</div>
+  ${list.map(z => `<div class="dzb"><div class="dzh"><b>${z === '프리' ? 'FREE' : z}</b><span class="xs mute">${rows.filter(k => ch[z] && ch[z][k] !== undefined && ch[z][k] !== '').length}/${rows.length}</span></div>
+    <div class="grid2">${rows.map(k => `<div><label class="f" for="dz-${z}-${k}">${k}${['가슴', '허리', '힙', '허벅지'].includes(k) ? ' (둘레)' : ''}</label><div class="unit"><input id="dz-${z}-${k}" class="inp num" inputmode="decimal" data-i="dzRow" data-s="${z}" data-k="${k}" value="${esc((ch[z] || {})[k] ?? '')}" placeholder="cm"><i>cm</i></div></div>`).join('')}</div></div>`).join('')}
+  <button class="btn pri full mt16" data-a="dzGo">이 사이즈표로 분석하기</button>`);
+  const n = $('#scrim .sheet'); if (n) n.scrollTop = y;
+};
+ACT.mManual = () => { closeSheet(); setTimeout(detailSheet, 30); };
+ACT.dzTog = t => {
+  const z = t.dataset.v; let a = dzSizes();
+  if (z === '프리') a = a.includes('프리') ? [] : ['프리'];
+  else { a = a.filter(x => x !== '프리'); a = a.includes(z) ? a.filter(x => x !== z) : [...a, z]; }
+  M.dSizes = a; detailSheet();
+};
+INP.dzRow = t => { const c = M.dChart || (M.dChart = {}), z = t.dataset.s; (c[z] || (c[z] = {}))[t.dataset.k] = t.value; const n = partsByNum(M.cat).filter(k => String(c[z][k] ?? '') !== '').length, h = t.closest('.dzb') && t.closest('.dzb').querySelector('.dzh .xs'); if (h) h.textContent = n + '/' + partsByNum(M.cat).length; };
+ACT.dzGo = () => {
+  const sel = dzSizes(), ch = M.dChart || {};
+  if (!sel.length) { toast('사이즈를 하나 이상 골라 주세요'); return; }
+  const out = {};
+  for (const z of sel) {
+    const row = {}; PARTS[M.cat].forEach(k => { const v = parseFloat(String((ch[z] || {})[k] ?? '').replace(',', '.')); if (isFinite(v) && v > 0) row[k] = v; });
+    if (Object.keys(row).length < 2) { toast(`${z === '프리' ? 'FREE' : z} 사이즈는 두 부위 이상 입력해 주세요`); return; }
+    out[z === '프리' ? 'M' : z] = row;
+  }
+  if (sel.includes('프리')) Object.defineProperty(out, 'free', { value: true, enumerable: false });
+  M.aiChart = out; M.rows = {}; M.touched = false; M.free = false;
+  closeSheet(); CUR = buildAnalysis(M); CUR.source = 'manual'; RT = 'viz'; RE = false; go('analyzing', { next: { v: 'result', p: {} } });
+};
 ACT.mAvail = t => { const z = t.dataset.v, a = M.avail || (M.avail = []); M.avail = a.includes(z) ? a.filter(x => x !== z) : [...a, z]; closeSheet(); setTimeout(manualSheet, 0); };
 ACT.mSize = t => { const v = t.dataset.v; M.free = v === '프리'; M.size = M.free ? 'M' : v; closeSheet(); setTimeout(manualSheet, 0); };
 ACT.mManualGo = () => { if (mRows() < 2) { toast('두 부위 이상 입력해 주세요'); return; } closeSheet(); runAnalysis(); };

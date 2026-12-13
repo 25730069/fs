@@ -57,3 +57,6 @@
 .af-chart label{display:block}.af-chart label>span{display:block;font-size:12px;font-weight:700;margin:0 0 4px;color:var(--ink2)}
 .af-chart .unit{position:relative}.af-chart .unit .inp{padding-right:36px}
 .af-chart .unit i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;color:var(--mute)}
+
+.dzb{margin:0 0 14px;padding:12px;border-radius:16px;background:var(--surf);box-shadow:var(--sh-2)}
+.dzh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
