@@ -1,16 +1,16 @@
 .vz{margin:2px 0 14px}
 .vz-lg{display:flex;justify-content:center;gap:18px;font-size:13px;color:var(--mute);font-weight:600}
-.vz-lg .d{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink);margin-right:6px;vertical-align:-1px}
-.vz-lg .d.on{background:var(--ink)}
-.vz-bx{position:relative;aspect-ratio:1/1;max-width:420px;margin:2px auto 0;background:#f7f7f8;border-radius:22px}
+.vz-lg .d{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--c-blue);margin-right:6px;vertical-align:-1px}
+.vz-lg .d.on{background:var(--c-blue)}
+.vz-bx{position:relative;aspect-ratio:1/1;max-width:420px;margin:2px auto 0;background:#f4f7fc;border-radius:22px}
 .vz-bx svg{position:absolute;inset:0;width:100%;height:100%}
-.vz-g{fill:#fff;stroke:#d4d4d8;stroke-width:2;stroke-linejoin:round}
-.vz-ln{fill:none;stroke:#9a9aa1;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.vz-ln.bad{stroke:#111;stroke-width:2}
+.vz-g{fill:#fff;stroke:#cdd8ee;stroke-width:2;stroke-linejoin:round}
+.vz-ln{fill:none;stroke:#9db4de;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.vz-ln.bad{stroke:var(--c-blue);stroke-width:2}
 .vz-c{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap}
 .vz-c b{padding:3px 10px;border-radius:999px;background:#6b6b72;color:#fff;font-size:13px;font-weight:800}
-.vz-c.bad b{background:#111}
-.vz-c i{font-style:normal;padding:1px 9px;border-radius:999px;background:#fff;border:1px solid #d4d4d8;color:#444;font-size:11px;font-weight:700}
+.vz-c.bad b{background:var(--c-blue)}
+.vz-c i{font-style:normal;padding:1px 9px;border-radius:999px;background:#fff;border:1px solid #b9c9e8;color:var(--c-blue);font-size:11px;font-weight:600}
 .aic{display:flex;gap:12px;padding:16px;margin:0 0 16px;border-radius:20px;background:var(--surf);box-shadow:var(--sh-2)}
 .aic-i{flex:none;width:40px;height:40px;border-radius:50%;background:var(--ctl);display:grid;place-items:center;font-size:17px}
 .aic-b{min-width:0;flex:1}
@@ -21,3 +21,34 @@
 .aic-n{display:flex;align-items:center;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
 .vz-tw{overflow-x:auto}
 .vz-tw th.vz-on,.vz-tw td.vz-on{font-weight:800;background:var(--ctl)}
+.vzt tr.vz-on td{font-weight:800;background:var(--ctl)}
+.vzt th:first-child,.vzt td:first-child{text-align:left}
+
+/* 결과 화면: 글자를 가볍게 (브랜드·상품명 줄과 같은 굵기·크기) */
+.rs{--rw:600}
+.rs .rs-h{font-size:19px;font-weight:700;letter-spacing:-.03em}
+.rs .rs-s{font-size:14px;font-weight:500}
+.rs .rs-t{font-size:16px;font-weight:700;margin:24px 0 10px}
+.rs .rs-m{font-size:12px}
+.rs .aic .rs-h{font-size:15px;font-weight:700;line-height:1.45}
+.rs .aic .rs-s{font-size:13px;font-weight:500;color:var(--ink2)}
+.aic-t{font-size:14px;font-weight:700}.aic-sz{font-weight:500;color:var(--mute);font-size:12px;margin-left:4px}
+.rs .prow-k{font-size:14px;font-weight:600}
+.rs .prow-v b{font-size:14px;font-weight:600}
+.rs .rs-prod .sm{font-size:14px;font-weight:500}
+.rs .nrow2 b{font-weight:600}
+.rs .cmpt td, .rs .cmpt th{font-weight:500}
+.rs .cmpt td[style]{color:var(--c-blue)}
+.vzt tr.vz-on td{font-weight:700}
+/* 사이즈 선택: 큼지막한 박스 대신 작은 알약 */
+.rs .szrow{display:flex !important;gap:6px;flex-wrap:wrap;margin:10px 0 0;overflow:visible}
+.rs .szbox{flex:none;min-width:0;padding:6px 14px;border-radius:999px;border:1px solid var(--line2);background:#fff;box-shadow:none;display:inline-flex;align-items:center;gap:0;height:auto}
+.rs .szbox b{font-size:13px;font-weight:600}
+.rs .szbox i{display:none}
+.rs .szbox.on{background:#111;border-color:#111;color:#fff}
+.rs .szbox.best:not(.on){border-color:var(--c-blue);color:var(--c-blue)}
+/* 위쪽 연필 · 휴지통 */
+.rs-ac{display:flex;justify-content:flex-end;gap:4px;margin:-2px 0 4px}
+.rs-ac button{width:40px;height:40px;border:0;background:none;display:grid;place-items:center;color:var(--ink);border-radius:50%}
+.rs-ac button:active{background:var(--ctl)}
+.rs-fb b{font-size:14px;font-weight:700}

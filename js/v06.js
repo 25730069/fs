@@ -132,10 +132,10 @@ V.records = () => {
 };
 
 /* ---------- 폴더 만들기 → 옷 담기 → 정리 ---------- */
-let FN = { name: '', desc: '', color: 'y', mood: '', pub: true };
-ACT.folderNew = () => { FN = { name: '', desc: '', color: 'y', mood: '', pub: true }; go('foldernew'); };
+let FN = { name: '', desc: '', color: 'w', mood: '', pub: true };
+ACT.folderNew = () => { FN = { name: '', desc: '', color: 'w', mood: '', pub: true }; go('foldernew'); };
 V.foldernew = () => `${topbar('새 폴더', { left: 'close' })}
-  <div class="fdpv">${fdArt(fdTone('new', FN.color), [], 0, '비공개', [])}</div><h1 class="disp" id="fn-pv" style="margin:6px 16px 0;text-align:center">${esc(FN.name) || '폴더 이름'}</h1>
+  <div class="fdpv">${fdArt(fdTone('new', FN.color), [], 0, fdPub(FN.pub))}</div><h1 class="disp" id="fn-pv" style="margin:6px 16px 0;text-align:center">${esc(FN.name) || '폴더 이름'}</h1>
   <div class="pad" style="padding-top:22px"><div class="field"><label class="f" for="fn-n">이름</label><input id="fn-n" class="inp rnd" maxlength="20" data-i="fn" data-k="name" value="${esc(FN.name)}" placeholder="예: 출근룩, 전부 M"></div>
   <div class="field"><label class="f" for="fn-d">한 줄 소개</label><input id="fn-d" class="inp rnd" maxlength="50" data-i="fn" data-k="desc" value="${esc(FN.desc)}" placeholder="폴더를 소개해 주세요"></div>
   <div class="field"><label class="f">폴더 색</label><div class="fdsw">${FD_TONES.map(([k, n]) => `<button class="fdc fd-${k} ${FN.color === k ? 'on' : ''}" data-a="fnColor" data-v="${k}" aria-label="${n}" aria-pressed="${FN.color === k}"><i></i></button>`).join('')}</div></div>
@@ -259,7 +259,7 @@ ACT.mfEdit = t => {
     name: f.name || '',
     desc: f.desc || '',
     mood: f.mood || '',
-    color: f.color || 'y',
+    color: f.color || 'w',
     pub: !!f.pub
   };
 
@@ -334,7 +334,7 @@ ACT.mfEditSave = async () => {
       name: FE.name.trim(),
       desc: FE.desc.trim(),
       mood: FE.mood || '',
-      color: FE.color || 'y',
+      color: FE.color || 'w',
       pub: !!FE.pub
     });
 
@@ -342,7 +342,7 @@ ACT.mfEditSave = async () => {
     f.name = FE.name.trim();
     f.desc = FE.desc.trim();
     f.mood = FE.mood || '';
-    f.color = FE.color || 'y';
+    f.color = FE.color || 'w';
     f.pub = !!FE.pub;
 
     save();
@@ -854,6 +854,7 @@ ACT.fmSave = async () => {
     size: FM.size.trim(),
     overall: { 작아요: '작음', 맞아요: '정핏', 커요: '여유' }[FM.fit],
     parts: { ...FM.parts },
+    sizeChart: (typeof fmChartOut === 'function' && fmChartOut()) || (old && old.sizeChart) || null,
     photos: (FM.photos || []).map(x => ({ ...x })),
     pub: !!(mp && FM.pub),
     memo: FM.memo.trim(),

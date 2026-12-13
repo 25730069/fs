@@ -30,7 +30,7 @@ const vzGarment = (A, ev) => {
 const vzChartTable = (A, sel) => {
   const sizes = Object.keys(A.chart || {}); if (!sizes.length) return '';
   const parts = PARTS[A.cat].filter(k => sizes.some(s => A.chart[s][k] != null));
-  return `<h2 class="rs-t">올린 사이즈표</h2><div class="vz-tw"><table class="cmpt"><thead><tr><th></th>${sizes.map(s => `<th class="${s === sel ? 'vz-on' : ''}">${s}</th>`).join('')}</tr></thead><tbody>${parts.map(k => `<tr><td>${k}</td>${sizes.map(s => `<td class="${s === sel ? 'vz-on' : ''}">${A.chart[s][k] ?? '-'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<h2 class="rs-t">사이즈표</h2><div class="vz-tw"><table class="cmpt vzt"><thead><tr><th>(cm)</th>${parts.map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${sizes.map(s => `<tr class="${s === sel ? 'vz-on' : ''}"><td><b>${sizes.length === 1 ? 'FREE' : s}</b></td>${parts.map(k => `<td>${A.chart[s][k] ?? '-'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 };
 /* 옷장 옷의 치수: 직접 담긴 값 → 분석 기록 → 등록 상품 순서 */
 const vzClosetChart = c => {
@@ -42,14 +42,14 @@ function cmpHTML(cat, tvals, tlabel) {
   const all = S.closet.filter(c => c.cat === cat), items = all.filter(c => vzClosetChart(c));
   const head = '<div class="cmpbox"><b>내 옷장과 비교</b>';
   if (!all.length) return head + '<p class="sm mute" style="margin:6px 0 12px">내 옷장에 같은 종류의 옷이 없어요. 입어본 옷을 피드백으로 남기면 치수가 자동으로 담겨요.</p><button class="btn s flat" data-a="vzCloset">내 옷장 보기</button></div>';
-  if (!items.length) return head + `<p class="sm mute" style="margin:6px 0 12px">옷장의 ${esc(cat)} ${all.length}벌에 치수가 없어요. 사이즈표를 분석한 옷만 비교할 수 있어요.</p><button class="btn s flat" data-a="vzCloset">내 옷장 보기</button></div>`;
+  if (!items.length) return head + `<p class="sm mute" style="margin:6px 0 12px">옷장의 ${esc(cat)} ${all.length}벌에 치수가 없어요. 옷을 눌러 사이즈표를 입력하면 바로 비교할 수 있어요.</p><div class="chips scroll" style="margin:0 -4px;padding:0 4px">${all.map(c => `<button class="chip" data-a="closetEdit" data-v="${c.id}">${esc((c.name || c.brand || '내 옷').slice(0, 14))} ${esc(c.size)} · 치수 입력 ›</button>`).join('')}</div></div>`;
   const cur = items.find(c => c.id === CMPID) || items[0], rv = vzClosetChart(cur);
   const diffs = PARTS[cat].filter(k => rv[k] != null && tvals[k] != null).map(k => ({ k, a: rv[k], b: tvals[k], d: r1(tvals[k] - rv[k]) }));
   const word = (k, d) => ['총장', '소매'].includes(k) ? (d > 0 ? '길어요' : '짧아요') : k === '어깨' ? (d > 0 ? '넓어요' : '좁아요') : (d > 0 ? '커요' : '작아요');
   const big = diffs.filter(x => Math.abs(x.d) >= 1).sort((a, c) => Math.abs(c.d) - Math.abs(a.d)).slice(0, 2);
   const nm = c => esc((c.name || c.brand || '내 옷').slice(0, 14)) + ' ' + esc(c.size);
   return `${head}<p class="xs mute" style="margin:4px 0 0">옷장에서 비교할 옷을 골라 보세요</p>
-  <div class="chips scroll" style="margin:10px -4px 0;padding:0 4px">${all.map(c => { const ok = !!vzClosetChart(c); return `<button class="chip ${c.id === cur.id ? 'on' : ''}" ${ok ? `data-a="cmpPick" data-v="${c.id}"` : 'disabled style="opacity:.4"'}>${nm(c)}${ok ? '' : ' · 치수 없음'}</button>`; }).join('')}</div>
+  <div class="chips scroll" style="margin:10px -4px 0;padding:0 4px">${all.map(c => { const ok = !!vzClosetChart(c); return `<button class="chip ${c.id === cur.id ? 'on' : ''}" ${ok ? `data-a="cmpPick" data-v="${c.id}"` : `data-a="closetEdit" data-v="${c.id}" style="opacity:.55"`}>${nm(c)}${ok ? '' : ' · 치수 입력 ›'}</button>`; }).join('')}</div>
   <p class="cmps">${big.length ? big.map(x => `${x.k} ${Math.abs(x.d)}cm ${word(x.k, x.d)}`).join(' · ') : '내 옷장 옷과 거의 같아요'}</p>
   <table class="cmpt"><thead><tr><th></th><th>${nm(cur)}</th><th>이 옷 ${esc(tlabel)}</th><th>차이</th></tr></thead><tbody>${diffs.map(x => `<tr><td>${x.k}</td><td>${x.a}</td><td>${x.b}</td><td style="font-weight:${Math.abs(x.d) >= 2 ? 800 : Math.abs(x.d) >= 1 ? 600 : 400}">${x.d > 0 ? '+' : ''}${x.d}</td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -57,18 +57,40 @@ ACT.vzCloset = () => tab('records');
 /* 옷장에 담을 때 입은 사이즈의 치수도 같이 저장 */
 { const _mc = window.moveToCloset || moveToCloset; moveToCloset = function (A) { _mc(A); try { const c = S.closet.find(x => x.fromRecord === A.id), z = A.fb && A.fb.size; if (c && A.chart && A.chart[z]) c.sizeChart = { ...A.chart[z] }; } catch (e) {} }; }
 
+const vzIc = {
+  pen: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.100 2.100 0 0 0-3-3L5 17v3Z M14 7l3 3"/></svg>',
+  del: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.500h6V7M6.500 7l.8 12.500h9.400L17.500 7M10 11v5M14 11v5"/></svg>'
+};
 const _vzr = V.result;
 V.result = p => {
-  const h = _vzr(p);
+  let h = _vzr(p);
   try {
     const A = p.rid ? S.records.find(r => r.id === p.rid) : CUR, o = A && analysisOutcome(A); if (!o) return h;
     const sel = A.sel && o.evs[A.sel] ? A.sel : o.best, ev = o.evs[sel];
     const a = h.indexOf('<h1 class="rs-h">'), b = h.indexOf('<div class="rs-m">'); if (a < 0 || b < 0) return h;
-    const head = h.slice(a, b), kids = vzGarment(A, ev);
-    const card = `<div class="aic"><div class="aic-i">✦</div><div class="aic-b"><b class="aic-t">AI 핏 코멘트</b>${head}<div class="aic-n"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v.5M12 11.5V16"/></svg>체형과 선호 핏을 함께 반영했어요.</div></div></div>`;
-    let out = h.slice(0, a) + kids + card + h.slice(b);
+    let head = h.slice(a, b).replace(/<button class="btn pri full"[^>]*data-a="mSimilar">.*?<\/button>/s, '');
+    const szTxt = o.single ? 'FREE' : sel;
+    const card = `<div class="aic"><div class="aic-i">✦</div><div class="aic-b"><b class="aic-t">AI 핏 코멘트 <span class="aic-sz">${esc(szTxt)} 기준</span></b>${head}<div class="aic-n"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v.5M12 11.5V16"/></svg>체형과 선호 핏을 함께 반영했어요.</div></div></div>`;
+    let out = h.slice(0, a) + vzGarment(A, ev) + card + h.slice(b);
+    // 프리 사이즈는 부위별 목록을 보여주지 않아요 (그림에 이미 나와요)
     const t = out.indexOf('<h2 class="rs-t">' + (o.single ? '프리 사이즈' : sel) + ' 부위별</h2>');
-    if (t >= 0) out = out.slice(0, t) + vzChartTable(A, sel) + out.slice(t);
+    if (t >= 0) {
+      const sc = vzChartTable(A, sel);
+      if (o.single) { const q = out.indexOf('<div class="plist">', t), c = [out.indexOf('<h2 class="rs-t">', q), out.indexOf('<div class="acc field"', q)].filter(x => x >= 0), e = c.length ? Math.min(...c) : out.length; out = out.slice(0, t) + sc + out.slice(e); }
+      else out = out.slice(0, t) + sc + out.slice(t);
+    }
+    if (p.rid) {
+      // 아래쪽의 "착용 피드백 남기기" 버튼 · 카드 · 휴지통을 걷어내고, 위쪽에 연필 · 휴지통 아이콘을 둬요
+      const k0 = out.search(/<button class="btn (pri|flat) full" data-a="fbOpen"[^>]*margin:16px 0 14px/);
+      if (k0 >= 0) {
+        const k1 = out.indexOf('aria-label="이 기록 삭제"', k0), k2 = k1 >= 0 ? out.indexOf('</button>', k1) + 9 : -1;
+        if (k2 > 0) {
+          const f = A.fb, sum = f ? `<div class="card mt16 rs-fb"><b>착용 피드백</b><p class="sm" style="margin:6px 0 0">실제 <b>${esc(f.size)}</b> 사이즈 · 전체 <b>${esc(f.overall)}</b>${f.memo ? '<br><span class="mute">' + esc(f.memo) + '</span>' : ''}</p></div>` : '';
+          out = out.slice(0, k0) + sum + out.slice(k2);
+        }
+      }
+      out = out.replace('<div class="rs">', `<div class="rs"><div class="rs-ac"><button data-a="fbOpen" data-v="${A.id}" aria-label="${A.fb ? '착용 피드백 수정' : '착용 피드백 남기기'}">${vzIc.pen}</button><button data-a="recDelAsk" data-v="${A.id}" aria-label="이 기록 삭제">${vzIc.del}</button></div>`);
+    }
     return out;
   } catch (e) { return h; }
 };

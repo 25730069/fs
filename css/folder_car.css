@@ -51,7 +51,7 @@
 .fd-fr { filter: drop-shadow(0 -1px 0 rgba(255,255,255,.7)) drop-shadow(0 6px 10px var(--fd-sh)); }
 .fd-fr path:first-child { fill: var(--fd-f); stroke: var(--fd-e); stroke-width: 1; }
 .fd-fr .fd-ln { fill: none; stroke: var(--fd-l); stroke-width: 1; }
-.fd-n { --fd-b: #e6e6e8; --fd-f: #f5f5f6; --fd-e: #ffffff; --fd-l: #e2e2e5; --fd-sh: rgba(0,0,0,.07); }
+.fd-w { --fd-b: #e9e9ec; --fd-f: #fcfcfc; --fd-e: #ffffff; --fd-l: #e2e2e5; --fd-sh: rgba(0,0,0,.07); }
 .fd-y { --fd-b: #e9bf45; --fd-f: #f7d461; --fd-e: #fbe48f; --fd-l: #e8c252; --fd-sh: rgba(180,140,20,.22); }
 .fd-b { --fd-b: #86a9de; --fd-f: #a3c0ec; --fd-e: #c4d8f5; --fd-l: #8fb0e3; --fd-sh: rgba(70,115,192,.22); }
 .fd-p { --fd-b: #e29db7; --fd-f: #f0b8cc; --fd-e: #f8d4e1; --fd-l: #e6a6bd; --fd-sh: rgba(190,100,140,.2); }
@@ -62,17 +62,12 @@
 .fd-it { position: absolute; inset: 0; }
 .fd-it i { position: absolute; overflow: hidden; display: block; background: #fff; }
 .fd-it img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.fd-n .fd-it i { width: 30%; aspect-ratio: 1; top: 6%; border-radius: 22%; border: 2.5px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,.14); }
-.fd-n .fd-it .t0 { left: 9%; transform: rotate(-9deg); z-index: 1; }
-.fd-n .fd-it .t1 { left: 35%; top: 2%; transform: rotate(4deg); z-index: 2; }
-.fd-n .fd-it .t2 { left: 60%; top: 13%; transform: rotate(11deg); z-index: 1; }
-.fd:not(.fd-n) .fd-it i { width: 36%; height: 44%; top: 7%; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
-.fd:not(.fd-n) .fd-it i:empty { background: #fff linear-gradient(#e6e6e6, #e6e6e6) 18% 30% / 55% 3px no-repeat, linear-gradient(#ececec, #ececec) 18% 46% / 62% 3px no-repeat; }
-.fd:not(.fd-n) .fd-it .p0 { left: 14%; transform: rotate(-6deg); }
-.fd:not(.fd-n) .fd-it .p1 { left: 46%; top: 9%; transform: rotate(7deg); }
+.fd .fd-it i { width: 36%; height: 44%; top: 7%; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.fd .fd-it i:empty { background: #fff linear-gradient(#e6e6e6, #e6e6e6) 18% 30% / 55% 3px no-repeat, linear-gradient(#ececec, #ececec) 18% 46% / 62% 3px no-repeat; }
+.fd .fd-it .p0 { left: 14%; transform: rotate(-6deg); }
+.fd .fd-it .p1 { left: 46%; top: 9%; transform: rotate(7deg); }
 /* 앞판 위의 표시 */
 .fd-ov { position: absolute; inset: 0; pointer-events: none; }
-.fd-cnt { position: absolute; left: 9%; top: 51%; width: 18%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: #6b6b6b; background: #f5f5f6; box-shadow: inset 0 0 0 1px #e1e1e4, 0 1px 2px rgba(0,0,0,.06); }
 .fd-pl { position: absolute; right: 8%; top: 51%; height: 18%; padding: 0 8px; border-radius: 999px; display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: #6b6b6b; background: #f5f5f6; box-shadow: inset 0 0 0 1px #e1e1e4, 0 1px 2px rgba(0,0,0,.06); white-space: nowrap; }
 .fd-pl em { font-style: normal; }
 .fd-pl .dot { width: 6px; height: 6px; border-radius: 50%; background: #b8b8bd; }
@@ -94,7 +89,7 @@
 .u339-cd .u339-mt > span { justify-content: center; font-weight: 500; }
 .fgrid .u339-cd { padding: 6px 0; }
 .fd .fd-clip { inset: auto; left: 30%; top: -26%; width: 26%; height: auto; }
-.fd:not(.fd-n) .fd-it i { width: 34%; height: 46%; }
+.fd .fd-it i { width: 34%; height: 46%; }
 
 /* 노랑·컬러 폴더: 왼쪽 앞판에 알약(♥ 좋아요 / 공개 여부) */
 .fd-pl.L { left: 8%; right: auto; }
@@ -112,6 +107,9 @@
 .fdsw { display: flex; gap: 12px; flex-wrap: wrap; }
 .fdc { width: 38px; height: 38px; padding: 0; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; --fd-sh: rgba(0,0,0,.12); }
 .fdc i { display: block; width: 30px; height: 30px; border-radius: 50%; background: var(--fd-f); box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), 0 2px 5px var(--fd-sh); }
-.fdc.fd-n i { box-shadow: inset 0 0 0 1px #d8d8dc; }
+.fdc.fd-w i { box-shadow: inset 0 0 0 1px #d8d8dc; }
 .fdc.on i { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111; }
 .fdpv { width: 60%; max-width: 240px; margin: 12px auto 0; }
+
+.fd-pl.L svg { display: block; }
+.fd-pl.L { padding: 0 8px; }

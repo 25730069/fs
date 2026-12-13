@@ -267,16 +267,16 @@ V.product = p => {
   if (tabName === 'chart') {
     if (!pr.ch) body = `<div class="empty"><b class="en">${NO_INFO}</b><span class="sm">사이즈표 데이터가 없는 상품이에요</span></div>`;
     else { const parts = PARTS[pr.c].filter(k => Object.values(pr.ch).some(v => v[k] != null)), bv = bodyVals(S.body);
-      body = `<div class="pad"><div class="mdwrap">${measureSVG(pr.c)}<p class="xs mute" style="text-align:center;margin:2px 0 10px">표의 번호는 그림의 부위와 같아요</p></div><div class="tbl-wrap"><table class="t"><thead><tr><th>(cm)</th><th>마이핏</th>${pr.sz.map(s => `<th class="${s === rec ? 'hl' : ''}">${s}${s === rec ? ' ★' : ''}</th>`).join('')}</tr></thead><tbody>${partsByNum(pr.c).filter(k => parts.includes(k)).map(k => `<tr><td>${nbTag(pr.c, k)}${k}</td><td class="mute">${k === '총장' ? '–' : bv[k]}${bv.est[k] && k !== '총장' ? '*' : ''}</td>${pr.sz.map(s => `<td class="${s === rec ? 'hl' : ''}">${pr.ch[s][k] ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      body = `<div class="pad"><div class="mdwrap">${measureSVG(pr.c)}<p class="xs mute" style="text-align:center;margin:2px 0 10px">표의 번호는 그림의 부위와 같아요</p></div><div class="tbl-wrap"><table class="t"><thead><tr><th>(cm)</th>${partsByNum(pr.c).filter(k => parts.includes(k)).map(k => `<th>${nbTag(pr.c, k)}${k}</th>`).join('')}</tr></thead><tbody><tr><td class="mute">마이핏</td>${partsByNum(pr.c).filter(k => parts.includes(k)).map(k => `<td class="mute">${k === '총장' ? '–' : bv[k]}${bv.est[k] && k !== '총장' ? '*' : ''}</td>`).join('')}</tr>${pr.sz.map(s => `<tr class="${s === rec ? 'hl' : ''}"><td class="${s === rec ? 'hl' : ''}"><b>${s}</b>${s === rec ? ' ★' : ''}</td>${partsByNum(pr.c).filter(k => parts.includes(k)).map(k => `<td class="${s === rec ? 'hl' : ''}">${pr.ch[s][k] ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       </div>`; }
-    body = verdict + body + infoHTML;
+    body = infoHTML + body;
   } else body = reviewBlock(pr.id);
   const off = officialUrl(pr, b);
   return `${topbar(pr.n, { left: 'close', right: heartBtn('product', pr.id, 'ib heart') })}
   <div class="ph" style="height:230px;border-radius:0;border-left:0;border-right:0"><span>이미지</span>${pimg(pr.id)}</div>
   <div class="pad" style="padding-bottom:12px"><button class="link" data-a="openBrand" data-v="${b.id}" style="text-decoration:none">${esc(b.n)} ›</button><div class="b" style="font-size:17px;line-height:1.4">${esc(pr.n)}${pr.real ? '<span class="tag-real">실제 상품</span>' : ''}</div><div class="num b" style="font-size:18px;margin-top:2px">${won(pr.pr)}</div>
-  ${off ? `<a class="btn full flat mt12" href="${esc(off)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;justify-content:space-between"><span>${esc(b.n)} 공식 홈페이지 가기</span><span class="mute sm">↗</span></a>` : ''}</div>
-  <div class="tabs">${[['chart', '사이즈'], ['review', `후기 ${rs.length}`]].map(([k, l]) => `<button class="${tabName === k ? 'on' : ''}" data-a="pTab" data-v="${k}">${l}</button>`).join('')}</div>
+  ${off ? `<a class="btn full flat mt12" href="${esc(off)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;justify-content:space-between"><span>${esc(b.n)} 공식 홈페이지 가기</span><span class="sm" style="color:var(--c-blue)">↗</span></a>` : ''}</div>
+  <div class="tabs">${[['chart', '상세'], ['review', `후기 ${rs.length}`]].map(([k, l]) => `<button class="${tabName === k ? 'on' : ''}" data-a="pTab" data-v="${k}">${l}</button>`).join('')}</div>
   <div id="ptab">${body}</div><div style="height:20px"></div>`;
 };
 ACT.pTab = t => { stack.at(-1).p.tab = t.dataset.v; const y = $('#view').scrollTop; render(); $('#view').scrollTop = Math.max(y, 0); };
