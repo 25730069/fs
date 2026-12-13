@@ -2,15 +2,7 @@
 .vz-lg{display:flex;justify-content:center;gap:18px;font-size:13px;color:var(--mute);font-weight:600}
 .vz-lg .d{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--c-blue);margin-right:6px;vertical-align:-1px}
 .vz-lg .d.on{background:var(--c-blue)}
-.vz-bx{position:relative;aspect-ratio:1/1;max-width:420px;margin:2px auto 0;background:#f4f7fc;border-radius:22px}
-.vz-bx svg{position:absolute;inset:0;width:100%;height:100%}
-.vz-g{fill:#fff;stroke:#cdd8ee;stroke-width:2;stroke-linejoin:round}
-.vz-ln{fill:none;stroke:#9db4de;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.vz-ln.bad{stroke:var(--c-blue);stroke-width:2}
-.vz-c{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap}
-.vz-c b{padding:3px 10px;border-radius:999px;background:#6b6b72;color:#fff;font-size:13px;font-weight:800}
-.vz-c.bad b{background:var(--c-blue)}
-.vz-c i{font-style:normal;padding:1px 9px;border-radius:999px;background:#fff;border:1px solid #b9c9e8;color:var(--c-blue);font-size:11px;font-weight:600}
+.vz-g{fill:#fff;stroke:#cdd8ee;stroke-width:3;stroke-linejoin:round}
 .aic{display:flex;gap:12px;padding:16px;margin:0 0 16px;border-radius:20px;background:var(--surf);box-shadow:var(--sh-2)}
 .aic-i{flex:none;width:40px;height:40px;border-radius:50%;background:var(--ctl);display:grid;place-items:center;font-size:17px}
 .aic-b{min-width:0;flex:1}
@@ -52,3 +44,30 @@
 .rs-ac button{width:40px;height:40px;border:0;background:none;display:grid;place-items:center;color:var(--ink);border-radius:50%}
 .rs-ac button:active{background:var(--ctl)}
 .rs-fb b{font-size:14px;font-weight:700}
+
+/* 상품 실측 카드 (말풍선 + 커서) — 제공받은 원본 스타일: 흰 바탕 · 검은 획 · 회색 MY 알약 */
+.vz-bx{margin:8px auto 0;max-width:460px;background:#fff;border:1px solid #f1f1f1;border-radius:19px;padding:4px 8px;overflow:hidden}
+.vz-bx svg{display:block;width:100%;height:auto;font-family:inherit}
+.vz-g{fill:#fafafa;stroke:#e4e4e4;stroke-width:3;stroke-linejoin:round}
+.vz-cur{fill:#111;stroke:#fff;stroke-width:1.6;stroke-linejoin:round}
+.vz-bb{fill:#fff;stroke:#111;stroke-width:1.5}
+.vz-bb.bad{fill:#fff}
+.vz-tx{fill:#111;font-size:14px}.vz-tx .n{font-weight:400}.vz-tx .v{font-weight:700}
+.vz-sb{fill:#f3f3f3;stroke:none}
+.vz-st{fill:#6b6b6b;font-size:12px;font-weight:400}
+.vz-lg{color:#555;font-weight:400}
+.vz-lg .d{border-color:#111}.vz-lg .d.on{background:#111}
+/* 결과 상단 이미지칸 · 아이콘 */
+.rs-prod .ph.cut{background:#f4f7fc;border-color:#e3ebf7}
+.rs-prod .ph.cut img{width:100%;height:100%;object-fit:contain;padding:3px}
+.rs-ac{margin:-2px -9px 4px 0}
+.rs-ac [data-a="fbOpen"]{color:var(--c-blue)}
+.rs-ac [data-a="recDelAsk"]{color:var(--c-red)}
+.rs-ac button:active{background:var(--c-blue-bg)}
+.rs-ac [data-a="recDelAsk"]:active{background:#fbeceb}
+/* 측정 화면: 옷 사진(누끼) 칸 */
+.cutf{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--surf);box-shadow:var(--sh-2)}
+.cutf-th{flex:none;width:56px;height:64px;border-radius:12px;background:#f4f7fc;display:grid;place-items:center;overflow:hidden;color:var(--mute)}
+.cutf-th img{width:100%;height:100%;object-fit:contain;padding:3px}
+.cutf-th svg{width:22px;height:22px}
+label.btn.dis{opacity:.4;pointer-events:none}

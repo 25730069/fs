@@ -171,7 +171,7 @@ ACT.goLikes = () => { if (stack.at(-1).v !== 'likes') go('likes'); };
 
 /* ---------- 사이즈 측정 ---------- */
 let M = null;
-const newM = (step = 1) => ({ step, cat: '상의', catSet: false, brandId: null, brandFree: false, brandManual: false, brandText: '', productId: null, name: '', link: '', photo: null, photoId: null, imgs: [], size: 'M', avail: [], linkInfo: null, linkChart: null, linkBusy: false, free: false, rows: {}, touched: false, open: false });
+const newM = (step = 1) => ({ step, cat: '상의', catSet: false, brandId: null, brandFree: false, brandManual: false, brandText: '', productId: null, name: '', link: '', photo: null, photoId: null, cutout: null, cutBusy: false, cutMsg: '', imgs: [], size: 'M', avail: [], linkInfo: null, linkChart: null, linkBusy: false, free: false, rows: {}, touched: false, open: false });
 const mRows = () => PARTS[M.cat].filter(p => M.rows[p] !== undefined && M.rows[p] !== '').length;
 const linkOk = () => /^https?:\/\/[^\s]+\.[^\s]+$/i.test((M.link || '').trim());
 function mReady() { return !!(M.brandId || M.brandFree || M.brandManual || M.brandText.trim()) && (M.catSet || !!M.productId || linkOk()) && !!(M.photo || M.productId || (M.linkChart && Object.keys(M.linkChart).length) || (typeof AI !== 'undefined' && AI.on() && linkOk())); }
@@ -194,6 +194,7 @@ V.measure = () => {
     ${M.brandManual ? '<button class="link" data-a="taBackList" style="margin-top:8px;text-decoration:none">‹ 목록에서 고르기</button>' : ''}
     </div>
   ${M.productId ? '' : `<div class="field"><label class="f" for="mname">상품명 <span class="mute b sm">링크를 읽으면 자동으로 채워져요</span></label><input id="mname" class="inp" autocomplete="off" data-i="mName" value="${esc(M.name)}" placeholder="상품명"></div>`}
+  ${cutFieldHTML()}
   ${prods.length ? `<div class="field"><label class="f" for="msel">등록된 상품 불러오기 <span class="mute b sm">선택</span></label><select id="msel" class="inp" data-c="mProd"><option value="">다른 사이트의 상품이에요 (사이즈표 사진을 올릴게요)</option>${prods.map(p => `<option value="${p.id}" ${M.productId === p.id ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select></div>` : ''}
   ${M.productId && prod ? `<div class="card fill row" style="padding:10px 12px;gap:10px;margin-bottom:16px"><span class="ph" style="width:40px;height:48px;flex:none"><span>이미지</span>${pimg(prod.id)}</span><span class="grow sm"><b>${esc(prod.n)}</b><br><span class="mute">${won(prod.pr)}</span></span></div>` : `
   <div class="field"><div class="row between" style="margin-bottom:5px"><label class="f" style="margin:0">사이즈표 사진 <button class="info" data-a="photoInfo" aria-label="어떤 사진을 올리면 되나요?">i</button></label><span class="pill tight">필수</span></div>
@@ -210,6 +211,26 @@ ACT.sheetClose = () => closeSheet();
 const mUpdate = () => { const g = $('#mgo'); if (g) g.disabled = !mReady(); };
 ACT.mCat = t => { M.cat = t.dataset.v; M.catSet = true; M.productId = null; M.rows = {}; M.touched = false; reRender(); };
 ACT.mSimilar = () => { const A = CUR || {}; PL = newPL({ c: A.cat || M.cat, fo: !!S.body }); go('plist'); };
+/* 옷 사진(누끼): 찍거나 올리면 배경을 지워서 결과 화면의 이미지칸·상품 실측 카드에 써요 */
+const cutFieldHTML = () => {
+  const c = M.cutout, busy = M.cutBusy;
+  return `<div class="field"><label class="f">옷 사진 <span class="mute b sm">배경을 지워서 결과에 보여줘요</span></label>
+  <div class="cutf"><span class="cutf-th">${c ? `<img src="${c.src}" alt="옷 사진">` : ico('camera')}</span>
+    <span class="grow"><b class="sm" style="display:block">${busy ? '처리 중이에요' : c ? (c.cut ? '배경을 지웠어요' : '원본 사진으로 올렸어요') : '옷 사진을 올려 주세요'}</b><span id="mcut-st" class="xs mute" style="display:block;margin-top:2px">${busy ? esc(M.cutMsg) : c ? (c.cut ? '결과 화면에 이 사진이 들어가요' : '배경 제거에 실패했어요 · 다시 올려 보세요') : '평평한 곳에 펼쳐서 찍으면 더 잘 잘려요'}</span></span>
+    ${c && !busy ? `<button class="ib" data-a="mCutDel" aria-label="옷 사진 지우기">${ico('trash')}</button>` : ''}</div>
+  <div class="row" style="gap:8px;margin-top:8px"><label class="btn s flat grow ${busy ? 'dis' : ''}" for="mcam">촬영</label><label class="btn s flat grow ${busy ? 'dis' : ''}" for="mcut">사진 선택</label></div>
+  <input id="mcam" type="file" accept="image/*" capture="environment" hidden data-c="mCut" ${busy ? 'disabled' : ''}><input id="mcut" type="file" accept="image/*" hidden data-c="mCut" ${busy ? 'disabled' : ''}></div>`;
+};
+ACT.mCutDel = () => { M.cutout = null; reRender(); };
+CHG.mCut = async t => {
+  const f = t.files[0]; t.value = ''; if (!f || M.cutBusy) return;
+  const snap = M; snap.cutBusy = true; snap.cutMsg = '사진을 읽는 중…'; reRender();
+  try {
+    const r = await window.fsCutout.run(f, m => { snap.cutMsg = m; if (M === snap) { const e = $('#mcut-st'); if (e) e.textContent = m; } });
+    snap.cutout = r; if (!r.cut) toast('배경을 지우지 못해 원본 사진으로 올렸어요');
+  } catch (e) { toast('사진을 읽지 못했어요. 다른 사진으로 다시 시도해 주세요'); }
+  snap.cutBusy = false; if (M === snap) reRender();
+};
 ACT.mPhotoDel = () => { if (M.photoId) delPhoto(M.photoId); M.photo = null; M.photoId = null; reRender(); };
 ACT.photoInfo = () => sheet(`<h3>사이즈표는 이렇게 올려요</h3><div class="list" style="margin:8px -16px 0">
   <div class="li" style="align-items:flex-start"><span class="pill dark">필수</span><div><b>사이즈표 캡처</b><p class="sm mute" style="margin:2px 0 0">상품 상세 하단의 "사이즈 정보" 표를 캡처해요. 모든 사이즈의 실측과 사이즈 이름이 보이게 찍어 주세요.</p></div></div>

@@ -11,20 +11,65 @@ const VZ_SHAPES = {
   원피스: { d: 'M110 30 L125 30 Q150 50 175 30 L190 30 L205 80 L190 110 L225 275 L75 275 L110 110 L95 80 Z',
     parts: { 어깨: [96, 50, 204, 50, 50, 16], 가슴: [104, 92, 196, 92, 50, 34], 허리: [108, 132, 192, 132, 50, 52], 총장: [250, 30, 250, 275, 86, 52] } }
 };
+/* 상품 실측 카드: 옷 위에 커서를 두고 말풍선(상품 실측) + MY 치수를 붙여요.
+   누끼 사진이 있으면 그 사진 위에, 없으면 기본 실루엣 위에 그려요. */
+const VZ_TEE = 'M130 56 81 73 38 128 70 151 98 127 98 354 302 354 302 127 330 151 362 128 319 73 270 56 242 70H158Z';
+const VZ_DEF = {   // 기본 실루엣 위 커서 위치 (off = 실루엣을 가운데로 옮기는 값)
+  상의: { d: VZ_TEE, off: [0, 0], vb: 390, p: { 어깨: [112, 70], 가슴: [262, 168], 소매: [58, 126], 총장: [200, 330] } },
+  아우터: { d: VZ_SHAPES.아우터.d, off: [60, 28], vb: 350, p: { 어깨: [100, 54], 가슴: [205, 125], 소매: [48, 130], 총장: [150, 258] } },
+  하의: { d: VZ_SHAPES.하의.d, off: [60, 28], vb: 350, p: { 허리: [110, 32], 힙: [200, 90], 허벅지: [100, 170], 총장: [112, 250] } },
+  원피스: { d: VZ_SHAPES.원피스.d, off: [60, 28], vb: 350, p: { 어깨: [117, 34], 가슴: [190, 92], 허리: [108, 132], 총장: [150, 258] } }
+};
+const VZ_CURSOR = 'M0 0 0 16.5 4.2 12.8 6.9 19 9.6 17.8 6.9 11.7 12.5 11.7Z';
+const vzBubble = (w, q = 4, r = 15) => { const x0 = -w / 2, x1 = w / 2; return `M${x0 + q} -15H${x1 - r}A${r} ${r} 0 0 1 ${x1} 0A${r} ${r} 0 0 1 ${x1 - r} 15H${x0 + r}A${r} ${r} 0 0 1 ${x0} 0V${-15 + q}A${q} ${q} 0 0 1 ${x0 + q} -15Z`; };
+function vzLayout(items, vbH) {
+  const hw = o => Math.max(o.mainW, o.subW) / 2;
+  const covers = (o, cx, q) => q !== o && q.p.x > cx - hw(o) - 8 && q.p.x < cx + hw(o) + 8 && q.p.y > o.cy - 19 && q.p.y < o.cy + 47;
+  for (const o of items) {   // 오른쪽 우선, 화면 밖이거나 다른 커서를 가리면 왼쪽으로
+    o.cy = o.p.y + 30;
+    const right = o.p.x + 14 + o.mainW / 2, left = o.p.x - 14 - o.mainW / 2;
+    const okR = right + o.mainW / 2 <= 414 && !items.some(q => covers(o, right, q)), okL = left - o.mainW / 2 >= 6 && !items.some(q => covers(o, left, q));
+    o.flip = !okR && okL; o.cx = Math.min(Math.max(o.flip ? left : right, o.mainW / 2 + 4), 416 - o.mainW / 2);
+  }
+  const box = o => ({ l: o.cx - hw(o), r: o.cx + hw(o), t: o.cy - 15, b: o.cy + (o.sub != null ? 43 : 15) });
+  items.sort((a, b) => a.cy - b.cy);
+  for (let i = 0; i < items.length; i++) for (let j = 0; j < i; j++) {   // 말풍선끼리 겹치면 아래로
+    const A = box(items[j]), B = box(items[i]);
+    if (A.l < B.r + 4 && B.l < A.r + 4 && A.t < B.b + 4 && B.t < A.b + 4) items[i].cy = A.b + 19;
+  }
+  for (const o of items) o.cy = Math.min(Math.max(o.cy, 19), vbH - 46);
+  return items;
+}
 const vzGarment = (A, ev) => {
-  const sh = VZ_SHAPES[A.cat]; if (!sh) return '';
-  const rows = Object.fromEntries(ev.rows.map(r => [r.part, r]));
-  let lines = '', chips = '';
-  Object.entries(sh.parts).forEach(([k, [x1, y1, x2, y2, cx, cy]]) => {
-    const r = rows[k]; if (!r || r.garment == null) return;
-    const my = r.len ? (r.body != null ? r.body : null) : (r.diff != null ? r1(r.garment - r.diff) : null), bad = isBad(r);
-    const vert = x1 === x2, a = 'M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2, hd = 5;
-    const head = vert ? `M${x1 - hd} ${y1 + hd} L${x1} ${y1} L${x1 + hd} ${y1 + hd} M${x2 - hd} ${y2 - hd} L${x2} ${y2} L${x2 + hd} ${y2 - hd}` : (y1 === y2 ? `M${x1 + hd} ${y1 - hd} L${x1} ${y1} L${x1 + hd} ${y1 + hd} M${x2 - hd} ${y2 - hd} L${x2} ${y2} L${x2 - hd} ${y2 + hd}` : '');
-    lines += `<path d="${a} ${head}" class="vz-ln ${bad ? 'bad' : ''}"/>`;
-    chips += `<span class="vz-c ${bad ? 'bad' : ''}" style="left:${cx}%;top:${cy}%"><b>${k} ${r.garment}</b>${my != null ? `<i>MY ${my}</i>` : ''}</span>`;
+  const parts = PARTS[A.cat], def = VZ_DEF[A.cat]; if (!parts || !def) return '';
+  const rows = Object.fromEntries(ev.rows.map(r => [r.part, r])), ct = A.cutout && A.cutout.src ? A.cutout : null;
+  let bg, vbH, P = {};
+  if (ct) {
+    const k = Math.min(332 / ct.w, 330 / ct.h), w = ct.w * k, h = ct.h * k, x = (420 - w) / 2, y = 40, g = (ct.geo || {})[A.cat === '하의' ? 'bottom' : A.cat === '원피스' ? 'dress' : 'top'] || {};
+    vbH = Math.max(300, Math.round(h + 112));
+    bg = `<image href="${ct.src}" x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="none"/>`;
+    parts.forEach(n => { if (g[n]) P[n] = { x: x + g[n].x * w, y: y + g[n].y * h }; });
+    if (P.어깨 && P.가슴) { const gy = P.어깨.y + 84, cap = y + h * 0.7; if (P.가슴.y < gy) P.가슴.y = Math.min(gy, Math.max(cap, P.가슴.y)); }   // 어깨 말풍선 아래에 가슴 커서가 오도록
+  } else {
+    vbH = def.vb; bg = `<g transform="translate(${def.off[0]} ${def.off[1]})"><path class="vz-g" d="${def.d}"/></g>`;
+    parts.forEach(n => { if (def.p[n]) P[n] = { x: def.p[n][0] + def.off[0], y: def.p[n][1] + def.off[1] }; });
+  }
+  const items = [];
+  parts.forEach(k => {
+    const r = rows[k]; if (!r || r.garment == null || !P[k]) return;
+    const my = r.len ? (r.body != null ? r.body : null) : (r.diff != null ? r1(r.garment - r.diff) : null), value = String(r.garment), sub = my != null ? String(my) : null;
+    items.push({ k, value, sub, bad: isBad(r), p: P[k], mainW: Math.max(72, (k.length + value.length) * 10 + 22), subW: sub != null ? Math.max(65, sub.length * 7.5 + 18) : 0 });
+  });
+  vzLayout(items, vbH);
+  let svg = bg;
+  items.forEach(o => { svg += `<g transform="translate(${o.p.x.toFixed(1)} ${o.p.y.toFixed(1)}) scale(1.15)"><path d="${VZ_CURSOR}" class="vz-cur"/></g>`; });
+  items.forEach(o => {
+    svg += `<g transform="translate(${o.cx.toFixed(1)} ${o.cy.toFixed(1)})"><path d="${vzBubble(o.mainW)}"${o.flip ? ' transform="scale(-1 1)"' : ''} class="vz-bb ${o.bad ? 'bad' : ''}"/>
+      <text y="5" class="vz-tx" text-anchor="middle"><tspan class="n">${esc(o.k)} </tspan><tspan class="v">${esc(o.value)}</tspan></text>` +
+      (o.sub != null ? `<rect x="${-o.subW / 2}" y="20" width="${o.subW}" height="23" rx="11.5" class="vz-sb"/><text y="36" class="vz-st" text-anchor="middle">MY ${esc(o.sub)}</text>` : '') + '</g>';
   });
   return `<div class="vz"><div class="vz-lg"><span><i class="d on"></i>상품 실측</span><span><i class="d"></i>MY 치수</span></div>
-    <div class="vz-bx"><svg viewBox="0 0 300 300" aria-hidden="true"><path class="vz-g" d="${sh.d}"/>${lines}</svg>${chips}</div></div>`;
+    <div class="vz-bx"><svg viewBox="0 0 420 ${vbH}" role="img" aria-label="상품 실측과 내 치수 비교: ${items.map(o => esc(o.k) + ' ' + o.value + (o.sub != null ? ', 내 치수 ' + o.sub : '')).join(' / ')}">${svg}</svg></div></div>`;
 };
 /* 올린 사이즈표 전체 */
 const vzChartTable = (A, sel) => {
@@ -72,6 +117,7 @@ V.result = p => {
     const szTxt = o.single ? 'FREE' : sel;
     const card = `<div class="aic"><div class="aic-i">✦</div><div class="aic-b"><b class="aic-t">AI 핏 코멘트 <span class="aic-sz">${esc(szTxt)} 기준</span></b>${head}<div class="aic-n"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v.5M12 11.5V16"/></svg>체형과 선호 핏을 함께 반영했어요.</div></div></div>`;
     let out = h.slice(0, a) + vzGarment(A, ev) + card + h.slice(b);
+    if (A.cutout && A.cutout.src) out = out.replace(/(<div class="rs-prod">)<span class="ph"><span>이미지<\/span>.*?<\/span>/s, `$1<span class="ph cut"><img src="${A.cutout.src}" alt="${esc(A.productName || A.cat)}"></span>`);
     // 프리 사이즈는 부위별 목록을 보여주지 않아요 (그림에 이미 나와요)
     const t = out.indexOf('<h2 class="rs-t">' + (o.single ? '프리 사이즈' : sel) + ' 부위별</h2>');
     if (t >= 0) {

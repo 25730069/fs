@@ -215,6 +215,7 @@ function recordItems(opt = {}) {
 }
 const rfCount = () => (RC !== '전체' ? 1 : 0) + RFS.sizes.length + (RFS.period !== '전체' ? 1 : 0);
 const recPhoto = c => {
+  if (c.cutout && c.cutout.src) return `<img src="${c.cutout.src}" alt="옷 사진" style="width:100%;height:100%;object-fit:contain;padding:6px;box-sizing:border-box;border-radius:inherit">`;   /* 0순위: 누끼 딴 옷 사진 */
   const u = (c.photos && c.photos[0] && c.photos[0].src) || c.photo;
   if (u) return `<img src="${u}" alt="착용샷" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`;   /* 1순위: 내가 올린 사진 */
   const cam = `<span class="camph">${ico('camera')}</span>`;                                                          /* 3순위: 카메라 아이콘 */
